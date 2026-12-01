@@ -14,12 +14,12 @@ function seal(value, source = 'os', material = key) {
   const body = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
   return `enc:v2:${source}:${createHash('sha256').update(material).digest('hex').slice(0, 24)}:${[iv, cipher.getAuthTag(), body].map(x => x.toString('base64url')).join('.')}`;
 }
-test('installed Desktop 4.0.0 seal output decodes with the native envelope/key fingerprint', () => {
-  const source = bundleReader('/Applications/ZCode.app')('Contents/Resources/app.asar/out/host/chunk-UXO4Y6UR.js');
-  assert.equal(createHash('sha256').update(source).digest('hex'), '22e6e1761b18bce0ff71ce1f9bc933ce47655630e9584e103971a20b1c2e7677', 'Review changed native cipher before updating the fixture');
-  const nativeSeal = source.slice(source.indexOf('function rs('), source.indexOf('s(rs,"seal")'));
-  assert.ok(nativeSeal.startsWith('function rs('));
-  const payload = vm.runInNewContext(`${nativeSeal}; rs('SYNTHETIC_NATIVE_TOKEN', key)`, { Bt: n => Buffer.alloc(n, 8), Qi: 12, rl: createCipheriv, Ji: 'aes-256-gcm', Buffer, key });
+test('installed Desktop seal output decodes with the native envelope/key fingerprint', () => {
+  const source = bundleReader('/Applications/ZCode.app')('Contents/Resources/app.asar/out/host/chunk-V4RAHBWM.js');
+  assert.equal(createHash('sha256').update(source).digest('hex'), '70046e6ab4a0db6ab082cc5074bb2a64179f7bf8575eff09e19b45795fe197df', 'Review changed native cipher before updating the fixture');
+  const nativeSeal = source.slice(source.indexOf('function ns('), source.indexOf('i(ns,"seal")'));
+  assert.ok(nativeSeal.startsWith('function ns('));
+  const payload = vm.runInNewContext(`${nativeSeal}; ns('SYNTHETIC_NATIVE_TOKEN', key)`, { Bt: n => Buffer.alloc(n, 8), es: 12, il: createCipheriv, Qi: 'aes-256-gcm', Buffer, key });
   const decode = api.credentialDecoder('/SYNTHETIC/credentials.json', Buffer.alloc(32), {}, () => key.toString('base64url'));
   const fingerprint = createHash('sha256').update(key).digest('hex').slice(0, 24);
   assert.equal(decode(`enc:v2:os:${fingerprint}:${payload}`), 'SYNTHETIC_NATIVE_TOKEN');

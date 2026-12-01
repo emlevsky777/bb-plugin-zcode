@@ -561,7 +561,8 @@
           "alternativeFiles": [
             "Contents/Resources/app.asar/out/host/chunk-G6XJUBQB.js",
             "Contents/Resources/app.asar/out/host/chunk-K6B2OAAG.js",
-            "Contents/Resources/app.asar/out/host/chunk-UXO4Y6UR.js"
+            "Contents/Resources/app.asar/out/host/chunk-UXO4Y6UR.js",
+            "Contents/Resources/app.asar/out/host/chunk-V4RAHBWM.js"
           ]
         }
       ],
@@ -3305,6 +3306,9 @@
       "anchors": [
         {
           "file": "Contents/Resources/app.asar/out/host/chunk-UXO4Y6UR.js",
+          "alternativeFiles": [
+            "Contents/Resources/app.asar/out/host/chunk-V4RAHBWM.js"
+          ],
           "text": "ZCode Credential Encryption",
           "strength": "strong",
           "reason": "Reviewed Desktop 4.0.0 system cipher and native keyring service; real seal output is tested."
@@ -3558,7 +3562,8 @@
           "alternativeFiles": [
             "Contents/Resources/app.asar/out/host/chunk-5YNPFY3L.js",
             "Contents/Resources/app.asar/out/host/chunk-D5C6W4UB.js",
-            "Contents/Resources/app.asar/out/host/chunk-GGRJLJH3.js"
+            "Contents/Resources/app.asar/out/host/chunk-GGRJLJH3.js",
+            "Contents/Resources/app.asar/out/host/chunk-LKZBOKT2.js"
           ]
         },
         {
@@ -3752,7 +3757,8 @@
           "strength": "strong",
           "reason": "Desktop reference source-header builder on 3.17.2, SHA256 6205738231b9316569fcfea71c399517f22246c1c95508a638b5b47d32eb6c53. 23 November 2026: current 4.0.0/0.50.1 carrier and source chain inspected in component case; locator alone is not behavioral proof.",
           "alternativeFiles": [
-            "Contents/Resources/app.asar/out/host/chunk-GGRJLJH3.js"
+            "Contents/Resources/app.asar/out/host/chunk-GGRJLJH3.js",
+            "Contents/Resources/app.asar/out/host/chunk-LKZBOKT2.js"
           ]
         }
       ],

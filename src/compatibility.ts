@@ -89,7 +89,7 @@ export function desktopVersion(file: string): string | null {
 // Advance after a representative live check, independently of exact Level 1 records.
 const testedAppVersions = [
   { field: 'bb', name: 'BB', tested: '0.50.1' },
-  { field: 'desktop', name: 'ZCode Desktop', tested: '4.0.0' },
+  { field: 'desktop', name: 'ZCode Desktop', tested: '4.1.2' },
 ] as const;
 
 function appUpdateMessage(tuple: CompatibilityTuple): string | null {

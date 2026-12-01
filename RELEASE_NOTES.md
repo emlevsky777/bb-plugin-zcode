@@ -1,4 +1,15 @@
-# Unreleased — public main
+# ZCode Provider v0.2.5
+
+Verified compatibility with ZCode Desktop 4.1.2 and BB 0.50.1 on Apple silicon.
+The tested-version notice now includes Desktop 4.1.2. Updated inspection
+carriers and pinned native behavior fixtures; catalogue tests use relative
+revisions, the installed Desktop version and a distinct active-only model.
+No catalogue default, authentication, gateway, compaction or attachment policy
+change is introduced. Existing limits remain in force.
+
+This version also includes the previously published main-branch notices below.
+
+## First-thread notices
 
 New ZCode Provider threads can show one notice before the first model answer.
 It combines a warning about BB or ZCode Desktop releases newer than the tested
@@ -17,9 +28,8 @@ BB's Node 24.22.2. Four earlier real GLM-5.4 turns confirmed visible notice
 ordering, silence on follow-up and cold resume, and normal input with
 unavailable notice metadata. Version/update notice inputs were synthetic;
 installation changes and overlapping host starts were checked locally.
-This is a main-branch update, not a new tagged release. The latest release
-remains v0.2.4; installations tracking release tags do not receive these
-changes until a later release.
+These notice changes were first published on main after v0.2.4 and are
+included in v0.2.5.
 
 # ZCode Provider v0.2.4
 

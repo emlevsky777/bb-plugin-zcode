@@ -39,35 +39,35 @@ test('M516 source-backed discovery, schema aliases, project replacement, cwd and
   try{
     const {source:native,fn}=nativeReference();
     const extract=(start,end)=>{const i=native.indexOf(start),j=native.indexOf(end,i+start.length);assert.ok(i>=0&&j>i);return native.slice(i,j);};
-    const c=vm.createContext({$0:path,hP:path,dW:fs,Eka:'.',cb:{Project:'project'},d:z});
-    vm.runInContext(['gka','hka','dxo','tAn','Oce','Bwa','$wa','qwa','Svt'].map(fn).join(';'),c);
-    vm.runInContext('let '+extract('wvt=d.record(', ',Cwa=d.union(')+';',c);
-    assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify($wa({mcp:{servers:{valid:{command:"node"},invalid:{command:42}}}},[]).mcp.servers)',c)),{valid:{type:'stdio',command:'node'}});
+    const c=vm.createContext({W0:path,hP:path,mW:fs,dIa:'.',cb:{Project:'project'},d:z});
+    vm.runInContext(['QTa','XTa','JTo','oRn','$ce','wTa','TTa','ITa','sbt'].map(fn).join(';'),c);
+    vm.runInContext('let '+extract('abt=d.record(', ',dTa=d.discriminatedUnion(')+';',c);
+    assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(TTa({mcp:{servers:{valid:{command:"node"},invalid:{command:42}}}},[]).mcp.servers)',c)),{valid:{type:'stdio',command:'node'}});
     t.write('repo/.git','gitdir: synthetic');
     t.write('repo/zcode.json',{mcp:{servers:{discarded:{command:'first'},collision:{command:'project'}}}});
     t.write('repo/deep/.zcode/config.json',{mcp:{servers:{collision:{command:'deep',cwd:'relative'},kept:{type:'http',url:'http://fixture'}}}});
     mkdirSync(join(t.root,'repo/deep/child'),{recursive:true});
     const cwd=join(t.root,'repo/deep/child');c.cwd=cwd;
-    assert.deepEqual(await api.nativeMcpPaths(cwd),JSON.parse(vm.runInContext('JSON.stringify(dxo(hka(cwd)))',c)));
+    assert.deepEqual(await api.nativeMcpPaths(cwd),JSON.parse(vm.runInContext('JSON.stringify(JTo(XTa(cwd)))',c)));
     const defs=[{command:'node',environment:{A:'B'},enable:false},{type:'remote',url:'http://fixture',http_headers:{X:'Y'}},
       {type:'stdio',command:'node',args:['a'],cwd:'../cwd',timeoutMs:2000,alwaysLoad:true,isolation:'session',protocolVersion:'auto'},
       {type:'http',url:'x',oauth:{type:'authorization_code',clientName:'test'}}, {command:'node',extra:true},null];
-    for(const entry of defs){c.entry=entry;const expected=JSON.parse(vm.runInContext('JSON.stringify(Gko.safeParse(entry))',c));
+    for(const entry of defs){c.entry=entry;const expected=JSON.parse(vm.runInContext('JSON.stringify(RTo.safeParse(entry))',c));
       assert.deepEqual(api.normalizeMcpEntry(entry),expected.success?expected.data:null);}
     c.base={type:'stdio',command:'deep',cwd:'relative'};c.dir=join(t.root,'repo/deep');
-    const expectedCwd=vm.runInContext('tAn(base,dir).cwd',c);
+    const expectedCwd=vm.runInContext('oRn(base,dir).cwd',c);
     t.write('home/.zcode/cli/config.json',{mcp:{servers:{user:{url:'http://user'}}},plugins:{enabledPlugins:{fixture:true}}});
     const read=await api.readNativeMcp(cwd,join(t.root,'home'));
     assert.equal(read.reason,undefined);assert.deepEqual(read.servers.map(s=>s.name),['collision','kept','user']);
     assert.equal(read.servers[0].cwd,expectedCwd);assert.equal(read.servers[0].scope,'workspace');assert.equal(read.servers[2].scope,'user');
     c.r=value=>value;c.declarations=read.servers;
-    vm.runInContext(fn('x6t')+fn('R_c'),c);
+    vm.runInContext(fn('mBt')+fn('Sbc'),c);
     const admission=await vm.runInContext(`(async()=>{
       let granted=false;const connected=[];
       const nativePort={connectConfiguredServers:async map=>{connected.push(...Object.keys(map));},connectServer:async name=>{connected.push(name);},
         status:async()=>({}),listTools:async()=>['collision','kept','user'].map(serverName=>({serverName})),close:async()=>{}};
       const trust={allows:async(_,config)=>config.source?.kind!=='workspace'||granted,inspect:async()=>({})};
-      const guarded=R_c(nativePort,trust,{}),runtime=x6t(declarations).servers;
+      const guarded=Sbc(nativePort,trust,{}),runtime=mBt(declarations).servers;
       const blocked=await guarded.connectConfiguredServers(runtime);const before=[...connected];granted=true;await guarded.connectConfiguredServers(runtime);
       await guarded.close();return JSON.stringify({blocked,before,after:connected});
     })()`,c);
@@ -75,12 +75,12 @@ test('M516 source-backed discovery, schema aliases, project replacement, cwd and
     assert.deepEqual(gate.blocked.tools,[{serverName:'user'}]);assert.deepEqual(gate.after,['user','user','collision','kept']);
     c.first={priority:20,scope:'project',config:JSON.parse(readFileSync(join(t.root,'repo/zcode.json'),'utf8'))};
     c.last={priority:20,scope:'project',config:JSON.parse(readFileSync(join(t.root,'repo/deep/.zcode/config.json'),'utf8'))};
-    assert.deepEqual(read.servers.filter(s=>s.scope==='workspace').map(s=>s.name),JSON.parse(vm.runInContext('JSON.stringify(Object.keys(Oce(first,last).mcp.servers))',c)));
+    assert.deepEqual(read.servers.filter(s=>s.scope==='workspace').map(s=>s.name),JSON.parse(vm.runInContext('JSON.stringify(Object.keys($ce(first,last).mcp.servers))',c)));
     t.write('home/.zcode/cli/config.json',{mcp:{servers:{collision:{command:'user'}}}});
     assert.equal((await api.readNativeMcp(cwd,join(t.root,'home'))).servers.find(s=>s.name==='collision').command,'user');
     // Outside a repo native ignores ancestor configs.
     mkdirSync(join(t.root,'outside/child'),{recursive:true});c.cwd=join(t.root,'outside/child');
-    assert.deepEqual(await api.nativeMcpPaths(c.cwd),JSON.parse(vm.runInContext('JSON.stringify(dxo(hka(cwd)))',c)));
+    assert.deepEqual(await api.nativeMcpPaths(c.cwd),JSON.parse(vm.runInContext('JSON.stringify(JTo(XTa(cwd)))',c)));
   }finally{t.close();}
 });
 
@@ -137,12 +137,12 @@ test('M516 MCP server names are stable across attachments and avoid effective co
 test('M516 actual native UI/plugin writer outputs preserve the MCP set without fallback',async()=>{
  const t=scratch();try{
   const {fn}=nativeReference();
-  const c=vm.createContext({p2:'zcode-cua@zcode-plugins-official',fP:'computer-use@zcode-plugins-official',hY:'visualize@zcode-plugins-official',NEn:'visualizeDefaultOffMigrated'});
-  vm.runInContext(['yg','Wwe','mY','eka','rxo','tka'].map(fn).join(';'),c);
+  const c=vm.createContext({fM:'zcode-cua@zcode-plugins-official',fP:'computer-use@zcode-plugins-official',CY:'visualize@zcode-plugins-official',FAn:'visualizeDefaultOffMigrated'});
+  vm.runInContext(['bg','ske','IY','FTa','UTo','jTa'].map(fn).join(';'),c);
   const home=join(t.root,'home'),cwd=join(t.root,'work');mkdirSync(cwd);
   c.config={mcp:{servers:{kept:{url:'http://fixture'}}}};
-  const expressions=['eka(config,"en-US")','rxo(config,"fixture",true)','tka(config,"fixture",{theme:"blue",enabled:true,count:3},[])',
-   '({...config,plugins:{suppressedBuiltins:["fixture"]}})','tka(rxo(eka(config,"zh-CN"),"fixture",false),"fixture",{verbose:true},[])'];
+  const expressions=['FTa(config,"en-US")','UTo(config,"fixture",true)','jTa(config,"fixture",{theme:"blue",enabled:true,count:3},[])',
+   '({...config,plugins:{suppressedBuiltins:["fixture"]}})','jTa(UTo(FTa(config,"zh-CN"),"fixture",false),"fixture",{verbose:true},[])'];
   for(const expression of expressions){
    t.write('home/.zcode/cli/config.json',JSON.parse(vm.runInContext('JSON.stringify('+expression+')',c)));
    const result=await api.readNativeMcp(cwd,home);assert.equal(result.reason,undefined,expression);assert.deepEqual(result.servers.map(s=>s.name),['kept']);

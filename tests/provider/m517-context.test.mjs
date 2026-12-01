@@ -52,7 +52,7 @@ test('M517 repeated/stale frames, whole-key replacement and recovery snapshots d
   assert.equal(f.last().used,null);assert.equal(f.last().size,null);
 });
 
-test('M517 every successful compact clears use until main accounting, including cold seeds and ordered frames',()=>{
+test('M517 every successful compact clears bse until main accounting, including cold seeds and ordered frames',()=>{
   for(const origin of ['auto','manual']) {
     const f=fixture();f.publish({},[compact('running',undefined,origin)]);
     f.publish({usage:usage(800)},[compact('success',800,origin)]);assert.equal(f.last().used,null);
@@ -83,7 +83,7 @@ test('M517 every successful compact clears use until main accounting, including 
   const cold=new api.ContextUsageProjection(()=>{}),published=[];
   const restored=new api.ContextUsageProjection(d=>published.push(d));restored.reset();
   restored.project({...snapshot([compact('success',900)]),usage:usage(900)},frame().payload);
-  assert.deepEqual(published.map(d=>d.used),[null,null]); // Capacity is restored, but messages-only use stays unknown.
+  assert.deepEqual(published.map(d=>d.used),[null,null]); // Capacity is restored, but messages-only bse stays unknown.
   const measured=usage(1200);measured.cumulative.inputTokens+=1000;
   restored.project({...snapshot([compact('success',900)]),usage:measured},frame().payload);
   assert.equal(published.at(-1).used,1200);
@@ -98,12 +98,12 @@ function nativeMethods() {
   const {source,fn}=nativeReference();
   const take=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i+a.length);assert.ok(i>=0&&j>i);return source.slice(i,j);};
   const context=vm.createContext({});
-  vm.runInContext(['Ndt','Zgn','Xgn','qK','Mji','OJn','tEe','zMi','$Mi','MMi','NMi'].map(fn).join(';'),context);
+  vm.runInContext(['_pt','V0n','G0n','XK','MBi','GKn','k1e','WLi','VLi','LLi','FLi'].map(fn).join(';'),context);
   const methods=[take('onModelComplete(t)','onCompactLifecycle(t)'),take('onCompactLifecycle(t)','onTargetChanged(t)'),
     take('seedUsage(t)','seedWorkflowActivityHistory(t)'),take('onModelSelected(t)','onModelComplete(t)')].join(',');
-  vm.runInContext(`const eEe='cold';
+  vm.runInContext(`const w1e='cold';
     globalThis.methods={${methods}};`,context);
-  return {methods:context.methods,seed:context.Mji,capacity:context.OJn};
+  return {methods:context.methods,seed:context.MBi,capacity:context.GKn};
 }
 function nativeProjection(n) {
   const s={snapshot:{...snapshot(),usage:usage(),config:{provider:'fixture',model:'old',thought:'',thoughtLevels:[]},control:{activeWorks:[]}},
