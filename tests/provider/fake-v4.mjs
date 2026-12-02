@@ -177,9 +177,9 @@ if (mode === 'v4') {
       compact(p.inputId, p.instructions); reply(m.id, { compact: { state: 'accepted', inputId: p.inputId } });
     } else if (m.method === 'session/resume') {
       id = p.sessionId; sessions[id].toolDenylist = p.toolDenylist; persist();
-      reply(m.id, { session: { sessionId: id } });
+      reply(m.id, { session: { sessionId: id }, settings: { model: { current: { providerId: 'account:zai-individual-coding-plan', modelId: 'GLM-5.3' }, available: ['GLM-5.3', 'GLM-5.3-Flash'].map(modelId => ({ ref: { providerId: 'account:zai-individual-coding-plan', modelId }, reasoning: { defaultLevel: 'max', levels: ['low','high','max'].map(value => ({ value })) } })) } } });
     } else if (m.method === 'session/create') {
-      id = randomUUID(); sessions[id] = initial(); sessions[id].toolDenylist = p.toolDenylist; persist();
+      id = p.sessionId ?? randomUUID(); sessions[id] = initial(); sessions[id].toolDenylist = p.toolDenylist; persist();
       reply(m.id, { session: { sessionId: id }, settings: { model: { current: { providerId: 'account:zai-individual-coding-plan', modelId: 'GLM-5.3' }, available: ['GLM-5.3', 'GLM-5.3-Flash'].map(modelId => ({ ref: { providerId: 'account:zai-individual-coding-plan', modelId }, reasoning: { defaultLevel: 'max', levels: ['low','high','max'].map(value => ({ value })) } })) } } });
     } else if (m.method === 'session/read') reply(m.id, { snapshot: { settings: { model: { available: ['GLM-5.3', 'GLM-5.3-Flash'].map(modelId => ({ ref: { providerId: 'account:zai-individual-coding-plan', modelId }, reasoning: { defaultLevel: 'max', levels: ['low', 'high', 'max'].map(value => ({ value })) } })) } } } });
     else if (m.method === 'fixture/complete') {

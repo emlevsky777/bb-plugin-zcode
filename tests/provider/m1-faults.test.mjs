@@ -53,9 +53,11 @@ test('M1 actual prepare/attach pending recovery: ' + fault, async () => {
     if (fault === 'create-unknown') {
       assert.ok(result.error);
       assert.equal(output.some(m => m.method === 'thread/identity'), false);
-      assert.ok((await rpc('thread/start', start)).error); assert.equal(creates, 1);
+      const recovered = await rpc('thread/start', start);
+      assert.ok(recovered.result); assert.equal(creates, 1, 'recover the persisted identity; no second create');
       const binding = JSON.parse(readFileSync(join(api.sessionDataDir(runtime.root(), root, start.threadId), 'bb-binding.json'), 'utf8'));
-      assert.equal(binding.creationPending, true);
+      assert.equal(recovered.result.providerThreadId, binding.nativeSessionId);
+      assert.equal(binding.creationPending, false); assert.equal(binding.startPending, true);
       await assert.rejects(prepare(root, api.executionOptions(options), { threadId: start.threadId }), /no create fallback/);
       assert.equal(inputs, 0);
     } else if (['bind', 'subscribe', 'ready'].includes(fault)) {

@@ -2,9 +2,83 @@
   "version": 1,
   "touchpoints": [
     {
+      "id": "bb-first-input-retry-correlation",
+      "product": "bb",
+      "uses": "Accepted M5.18: BB chooses original hidden input or continuation from its stored acceptance event. Its host adapter currently forwards a new clientRequestId without retry-of correlation. Native acceptance recovered before bridge emission therefore requires explicit reconciliation before ambiguous hidden work, not text deduplication or another native send.",
+      "anchors": [
+        {
+          "file": "Contents/Resources/app.asar.unpacked/node_modules/bb-app/server/dist/start-server.js.map",
+          "text": "wasFailedTurnInputAccepted",
+          "strength": "strong",
+          "reason": "Server acceptance lookup drives Retry text selection; execute installed retryInput with accepted and unaccepted records."
+        },
+        {
+          "file": "Contents/Resources/app.asar.unpacked/node_modules/bb-app/server/dist/start-server.js.map",
+          "text": "CONTINUE_ACCEPTED_TURN_TEXT",
+          "strength": "strong",
+          "reason": "A continuation differs from resubmitting original work; copied input groups and hidden visibility also need semantic review."
+        },
+        {
+          "file": "Contents/Resources/app.asar.unpacked/node_modules/bb-app/host-daemon/dist/start-host-daemon.js.map",
+          "text": "clientRequestId: command.clientRequestId",
+          "strength": "weak",
+          "reason": "Locator for actual adapter wire construction. Inspect all forwarded fields: appearance of original-request correlation or a BB persistence ACK can change the recovery boundary; this existing field cannot prove absence of new fields."
+        }
+      ],
+      "code": [
+        "src/bridge.ts",
+        "src/session-knowledge.ts",
+        "tests/provider/m498c1b-bb-retry.test.mjs",
+        "tests/provider/m518-fork-edit.test.mjs",
+        "tests/provider/m518-bb-edit-sidechat.test.mjs"
+      ],
+      "impact": "An upstream retry/acceptance or deferred-context change can replay accepted work, block a valid continuation or invalidate recovery guidance. Verify two warm/cold retries after native acceptance with suppressed frame/lost ACK, positive rejection, current skill selection, standalone new turn and legitimate first edit. Local emission is not acknowledged BB persistence. Inspect mixed-message prepend and edit eligibility separately.",
+      "milestones": [
+        "M5.18"
+      ],
+      "sources": [
+        "compat/README.md"
+      ]
+    },
+    {
+      "id": "zcode-model-request-provenance",
+      "product": "ZCode",
+      "uses": "M5.18 development evidence joins observer request IDs to native querySource. The HTTP main session-type header also labels background memory extraction and cannot classify foreground requests, latency or billing by itself. Conservative POST budget remains separate.",
+      "anchors": [
+        {
+          "file": "Contents/Resources/glm/zcode.cjs",
+          "text": "project_memory_extract",
+          "strength": "strong",
+          "reason": "Native background memory query source; inspect its writer and whether requests are represented in current logs."
+        },
+        {
+          "file": "Contents/Resources/glm/zcode.cjs",
+          "text": "main_turn",
+          "strength": "strong",
+          "reason": "Native ordinary-turn query source; match request identity before assigning evidence to an ordinary turn."
+        },
+        {
+          "file": "Contents/Resources/glm/zcode.cjs",
+          "text": "querySource",
+          "strength": "weak",
+          "reason": "Generic log provenance field. Inspect actual requestId/querySource writer records and join completeness; presence does not establish a stable event envelope."
+        }
+      ],
+      "code": [
+        "compat/README.md"
+      ],
+      "impact": "Changed native log identity/source can misclassify memory work as another user/model retry or hide extra requests. Reconcile every retained request ID, keep unknown provenance explicit, preserve all POST charges, and do not infer production streaming TTFT from the buffering stand.",
+      "milestones": [
+        "M5.18"
+      ],
+      "sources": [
+        "compat/README.md"
+      ]
+    },
+    {
       "id": "zcode-conversation-fork",
       "product": "ZCode",
-      "uses": "M5.18 planned conversation-only V4 forkAssistant, stable boundary and atomic child commit. Native also starts the child in the issuer with source settings; that runtime must be released before normal destination attach. Legacy workspace-restoring session/fork is not the implementation.",
+      "uses": "M5.18 candidate: conversation-only V4 forkAssistant with durable operation/native command facts, routed to the warm owner or an exclusively acquired cold issuer. Native starts the child in that issuer; positive release precedes destination attach. Legacy workspace-restoring session/fork is not used.",
       "anchors": [
         {
           "file": "Contents/Resources/glm/zcode.cjs",
@@ -46,7 +120,11 @@
       "code": [
         "src/bridge.ts",
         "src/runtime.ts",
-        "src/lifecycle.ts"
+        "src/lifecycle.ts",
+        "src/conversation-fork.ts",
+        "src/session-ownership.ts",
+        "tests/provider/m518-session-ownership.test.mjs",
+        "tests/provider/m518-fork-edit.test.mjs"
       ],
       "impact": "A wrong lane restores files or loses context; an incomplete handoff leaves a stale child runtime with parent BB tools/settings. Verify issuer ownership for warm/cold sources, child release and destination resume, including committed-but-unready child. Presence is not behavior.",
       "milestones": [
@@ -59,7 +137,7 @@
     {
       "id": "zcode-fork-row-targets",
       "product": "ZCode",
-      "uses": "M5.18 planned versioned checkpoint to current V4 row/entity resolution, native stable action eligibility and fresh revision/logEpoch command admission, including cold sources and rows outside the snapshot tail.",
+      "uses": "M5.18 versioned durable-entity checkpoint resolved through paginated V4 rowsRange, native action eligibility and fresh revision/logEpoch admission, including cold sources and boundaries outside the snapshot tail.",
       "anchors": [
         {
           "file": "Contents/Resources/glm/zcode.cjs",
@@ -89,7 +167,9 @@
       "code": [
         "src/bridge.ts",
         "src/translator.ts",
-        "src/native.ts"
+        "src/native.ts",
+        "src/conversation-fork.ts",
+        "tests/provider/m518-fork-edit.test.mjs"
       ],
       "impact": "Using an old row integer or projection checkpoint forks the wrong native context or fails cold. Verify BB-selected older boundary, current entity/action identity and honest unavailable/stale outcomes.",
       "milestones": [
@@ -134,7 +214,7 @@
     {
       "id": "bb-fork-history-boundary",
       "product": "bb",
-      "uses": "M5.18 planned standard BB selected-turn fork, history prefix copy and canonical child identity; provider returns a corresponding native boundary and does not replay copied events.",
+      "uses": "M5.18 standard BB selected-turn fork, history prefix copy and canonical child identity; the provider returns a corresponding durable native boundary and baselines inherited events without replay.",
       "anchors": [
         {
           "file": "Contents/Resources/app.asar.unpacked/node_modules/bb-app/server/dist/start-server.js.map",
@@ -166,7 +246,7 @@
     {
       "id": "bb-fork-process-ownership",
       "product": "bb",
-      "uses": "M5.18 prerequisite gate: the host selects the destination bridge by launch identity and skill catalogue; it does not route fork through source ownership. Multiple bridges can remain alive. Cross-bridge source ownership is unresolved, so fork capability remains none.",
+      "uses": "BB selects the destination bridge by launch identity and skill catalogue. M5.18 uses a bridge-lifetime AF_UNIX listener and SQLite BEGIN IMMEDIATE claims in its own metadata store. The existing supervisor registers generation before spawn and persists settlement; ordinary attach, fork, handoff and release share it. Reserved sources use the same atomic claim as resume: a live reservation is excluded and a dead generation can be superseded before spawn. Running sources route to their owner. No listener miss proves coldness.",
       "anchors": [
         {
           "file": "Contents/Resources/app.asar.unpacked/node_modules/bb-app/host-daemon/dist/start-host-daemon.js.map",
@@ -188,9 +268,52 @@
         }
       ],
       "code": [
-        "src/bridge.ts"
+        "src/host.ts",
+        "src/bridge.ts",
+        "src/runtime.ts",
+        "src/process.ts",
+        "src/catalogue-supervisor.ts",
+        "src/session-ownership.ts",
+        "src/session-ownership-program.ts",
+        "src/conversation-fork.ts",
+        "tests/provider/m518-bb-ownership.test.mjs",
+        "tests/provider/m518-native-fork.test.mjs",
+        "tests/provider/m518-session-ownership.test.mjs"
       ],
-      "impact": "Treating a source owned by another bridge as cold can open a second resident runtime of the same native ID. Real no-input native probes returned ready in two processes. Result 1 is not_proven; no capability activation until the ownership/routing prerequisite is resolved under an authorized contract.",
+      "impact": "A local map miss, absent endpoint or timeout cannot establish cold ownership. Real 4.1.2 probes resumed one durable source in two processes. Verify actual BB shared data-root/routing and lifetime settlement, including stale generations and bridge death before native exit; do not activate fork on a PID-record-only claim.",
+      "milestones": [
+        "M5.18"
+      ],
+      "sources": [
+        "compat/README.md"
+      ]
+    },
+    {
+      "id": "zcode-first-start-input-facts",
+      "product": "ZCode",
+      "uses": "2 December 2026 repeat-audit correction: SessionKnowledge stores the sole first-command ID and prepared/dispatched/accepted phase. Identity selection and instruction delivery reconcile that same record before publication or input. Prepared proves unsent; paginated durable turnHeader sourceCommandId or an exact v4 command fact proves acceptance, and an exact rejection releases the current block/skills for recomputation. Missing history/facts do not prove nonacceptance.",
+      "anchors": [
+        {
+          "file": "Contents/Resources/glm/zcode.cjs",
+          "text": "v4/conversation/rowsRange",
+          "strength": "strong",
+          "reason": "Read-only history lookup can find a stored input command beyond the current snapshot tail."
+        },
+        {
+          "file": "Contents/Resources/glm/zcode.cjs",
+          "text": "lookupTranscriptCommand",
+          "strength": "strong",
+          "reason": "Exact native command lookup checks persisted transcript facts after in-flight/live/settled caches; unknown is explicit. Executed native queryOne/lookupExact fixture verifies envelopes without inferring facts from absence."
+        }
+      ],
+      "code": [
+        "src/runtime.ts",
+        "src/bridge.ts",
+        "src/session-knowledge.ts",
+        "tests/provider/m518-fork-edit.test.mjs",
+        "tests/provider/m518-native-fork.test.mjs"
+      ],
+      "impact": "Publishing a pending identity before acceptance reconciliation can append a new first edit to the previous replacement. Separately tracking instruction delivery can omit the current block after rejection or an unsent preparation. Native acceptance does not prove that BB received input.accepted: the first-command record retains its BB request ID and local report state. Without retry-of correlation, ambiguous hidden work requires explicit reconciliation without another send. Verify actual prepare/dispatch faults, current selected-skill file references as well as the block, unknown preservation, old/new histories and one block after cold continuation.",
       "milestones": [
         "M5.18"
       ],
@@ -201,7 +324,7 @@
     {
       "id": "bb-message-edit-rebind",
       "product": "bb",
-      "uses": "M5.18 checkpoint fork enables message edit. Later edits prepare a temporary native fork then replace history and fork into the existing BB thread; first edits replace history and send plain thread/start. Rebind intentionally, retain old sessions, and discard staging without canonical bindings.",
+      "uses": "M5.18 checkpoint capability enables later staged fork/rebind and first-message native replacement at the canonical BB ID. Pending staging stop/discard and same-ID pending-create recovery precede another operation. Pending first-start input is resolved before identity publication on warm and cold paths: accepted input means a fresh first edit, no accepted input permits same-ID recovery, unknown remains explicit. Known catalogue rejection retains replacement knowledge/background paths. BB forwards no edit operation ID or future input ID at start. Desktop editUserQuery is not used.",
       "anchors": [
         {
           "file": "Contents/Resources/app.asar.unpacked/node_modules/bb-app/server/dist/start-server.js.map",
@@ -225,15 +348,26 @@
           "file": "Contents/Resources/app.asar.unpacked/node_modules/bb-app/host-daemon/dist/start-host-daemon.js.map",
           "text": "sendStagedThreadDiscard",
           "strength": "strong",
-          "reason": "Host rewind-discard sends thread/discard to provider; temporary rewind IDs must not become canonical bindings or retain live staging runtimes."
+          "reason": "Host rewind-discard sends thread/discard only when staging identity is known; temporary rewind IDs are not canonical bindings."
+        },
+        {
+          "file": "Contents/Resources/app.asar.unpacked/node_modules/bb-app/host-daemon/dist/start-host-daemon.js.map",
+          "text": "releaseThreadOnBridgeBestEffort",
+          "strength": "strong",
+          "reason": "Failed prepare before native identity falls back to stop with staging ID; no successful-prepare TTL or later discard is guaranteed. Execute this branch with real canonical env and staging routing ID."
         }
       ],
       "code": [
         "src/bridge.ts",
         "src/runtime.ts",
-        "src/lifecycle.ts"
+        "src/lifecycle.ts",
+        "src/session-knowledge.ts",
+        "src/session-ownership.ts",
+        "src/conversation-fork.ts",
+        "tests/provider/m518-fork-edit.test.mjs",
+        "tests/provider/m518-bb-edit-sidechat.test.mjs"
       ],
-      "impact": "BB may already have replaced history before provider rebinding fails. Prove first/later edits, recovery, retained native history, staging discard and cold continuation without permanently stuck threads. Symbol presence does not prove behavior.",
+      "impact": "Edit can leave an unresolved staging child before identity/discard, confuse retry versus another first edit, or suppress instructions after native replacement at the same BB ID. Verify exact fallback cleanup, creation/input transitions and block/skills once then cold continuation. Symbol presence is not behavior.",
       "milestones": [
         "M5.18"
       ],
@@ -282,7 +416,8 @@
         "src/runtime.ts",
         "src/attachments.ts",
         "src/session-knowledge.ts",
-        "src/plugin.ts"
+        "src/plugin.ts",
+        "tests/provider/m518-bb-edit-sidechat.test.mjs"
       ],
       "impact": "A normal explicit fork may pass while side chat loses or duplicates its reply anchor, starts a model turn too soon, or leaks child runtime ownership. Archive preserves native sessions, so hidden forks accumulate under the existing retention policy.",
       "milestones": [
@@ -979,7 +1114,7 @@
     {
       "id": "sdk-bridge",
       "product": "SDK",
-      "uses": "Public bridge framing/methods/protocol version; M5.18 planned thread/fork sourceProviderThreadId/sourceProviderCheckpointId and destination construction with fork=checkpoint capability.",
+      "uses": "Public bridge framing/methods/protocol version; M5.18 thread/fork sourceProviderThreadId/sourceProviderCheckpointId and destination construction with fork=checkpoint capability, coupled to both BB edit paths.",
       "anchors": [
         {
           "file": "Contents/Resources/app.asar/node_modules/bb-app/server/dist/start-server.js",
@@ -1038,7 +1173,7 @@
     {
       "id": "sdk-delta",
       "product": "SDK",
-      "uses": "Public thread delta grammar; assembler behavior requires offline/live tests (export is bundled away). M5.17 contextWindow projection; M5.18 planned completed-turn providerCheckpointId and fork history baseline without replay.",
+      "uses": "Public thread delta grammar; assembler behavior requires offline/live tests (export is bundled away). M5.17 contextWindow projection; M5.18 completed-turn durable providerCheckpointId and inherited-history baseline without replay.",
       "anchors": [
         {
           "file": "Contents/Resources/app.asar/node_modules/bb-app/server/dist/start-server.js",
@@ -3250,7 +3385,7 @@
     {
       "id": "zcode-model-bootstrap",
       "product": "ZCode",
-      "uses": "Deferred full model catalogue versus current-only session read",
+      "uses": "Deferred catalogue discovery and working create/resume snapshots. M5.18 validates the explicit BB selection against the returned resume catalogue, avoiding a scratch create and preserving cross-plan current-selection semantics.",
       "anchors": [
         {
           "file": "Contents/Resources/glm/zcode.cjs",
@@ -3361,8 +3496,14 @@
     {
       "id": "zcode-mcp-ready",
       "product": "ZCode",
-      "uses": "Optional native MCP startup logs as diagnostics and bb zcode-provider-report input, without thread warnings; native protocol controls availability",
+      "uses": "Optional native MCP startup logs as diagnostics and bb zcode-provider-report input, without thread warnings; native protocol controls availability. M5.18 audit observed serverCount/toolCount completion records without statusCounts; the current reader still reports pending on fourteen completed logs. This is open diagnostic debt, not a startup readiness gate.",
       "anchors": [
+        {
+          "file": "Contents/Resources/glm/zcode.cjs",
+          "text": "mcp.tools.snapshot_applied",
+          "strength": "weak",
+          "reason": "Dynamic tool selection can precede startup completion. Inspect the snapshot/late-discovery path and native wait tool; a completed POST timestamp does not date tool selection."
+        },
         {
           "file": "Contents/Resources/glm/zcode.cjs",
           "text": "mcp.startup.failed",
@@ -3378,8 +3519,8 @@
         {
           "file": "Contents/Resources/glm/zcode.cjs",
           "text": "statusCounts",
-          "strength": "strong",
-          "reason": "Descriptive native protocol/config/schema string; requires behavioral tests after textual review."
+          "strength": "weak",
+          "reason": "Legacy reader assumption, not the current completion writer's proven shape. This string elsewhere in the bundle does not prove statusCounts belongs to mcp.startup.completed. Replay actual completed records and separate completion from per-server health."
         },
         {
           "file": "Contents/Resources/glm/zcode.cjs",
@@ -3392,14 +3533,15 @@
         "src/runtime.ts",
         "src/problem-report.ts"
       ],
-      "impact": "Changed log shape may omit diagnostics, but cannot gate input, produce a thread warning for server failure, or prove connected tools.",
+      "impact": "Changed log shape may omit diagnostics, but cannot gate input, produce a thread warning for server failure, or prove connected tools. At MCP compatibility maintenance, inspect the completion writer and replay completed generation logs; current synthetic statusCounts fixtures alone miss the known false-pending defect. Test actual cold delayed-tool discovery through native WaitForMcpServers before proposing a blanket delay.",
       "milestones": [
         "M1",
         "M4.5",
         "M4.6.2",
         "M4.9.8b.2b",
         "M4.9.8b.2c",
-        "M4.9.8c.1b"
+        "M4.9.8c.1b",
+        "M5.18"
       ],
       "sources": [
         "compat/README.md"
@@ -3453,10 +3595,11 @@
         "src/bb-skills.ts",
         "src/native-roots.ts"
       ],
-      "impact": "Duplicate skill metadata or wrong winning file in bb session.",
+      "impact": "Duplicate skill metadata or wrong winning file in bb session. M5.18 requires first-command reconciliation before selected-mention expansion: after rejection or a directory rename, the current block, selected link and explicit read instruction must name the same current file. The current first input performs two external skills lookups; reuse within one input is deferred optimization, not a reason to persist stale metadata.",
       "milestones": [
         "M4.9.8c.1",
-        "M4.9.8c.1b"
+        "M4.9.8c.1b",
+        "M5.18"
       ],
       "sources": [
         "compat/README.md"

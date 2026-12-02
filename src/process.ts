@@ -9,6 +9,7 @@ import { catalogueSupervisor } from './catalogue-supervisor.ts';
 import type { Duplex } from 'node:stream';
 
 export interface Launch { executable: string; args: string[]; cwd: string; env: NodeJS.ProcessEnv;
+  ownership?: import('./session-ownership.ts').OwnershipToken | undefined;
   onMissingFiles?: (() => void) | undefined }
 export type GroupClassification = 'absent' | 'zombie-only' | 'live' | 'mixed' | 'unknown';
 export class ProcessCleanupError extends Error {
@@ -110,7 +111,7 @@ export class NativeProcess {
     this.groupClassifier = privateGroupClassifier;
     this.closed = new Promise(r => { this.finishClose = r; });
     this.child = spawn(process.execPath, ['-e', catalogueSupervisor,
-      Buffer.from(JSON.stringify({ executable: launch.executable, args: launch.args, control: true })).toString('base64')],
+      Buffer.from(JSON.stringify({ executable: launch.executable, args: launch.args, control: true, ownership: launch.ownership })).toString('base64')],
       { cwd: launch.cwd, env: { ...launch.env, ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}) },
         detached: true, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] }) as ChildProcessWithoutNullStreams;
     this.control = this.child.stdio[3] as Duplex;

@@ -3,10 +3,10 @@ import { randomUUID } from 'node:crypto';
 import type { Snapshot } from './native.ts';
 import type { BbSkill } from './bb-skills.ts';
 
-// Stored with bb's own native session, never in HOME/configuration. Pending
-// means dispatch may have happened: an ACK cannot resolve that uncertainty.
+// Stored with bb's own native session, never in HOME/configuration. Prepared
+// is provably unsent; dispatched stays uncertain until a native fact resolves it.
 export class SessionKnowledge {
-  private state: { block: string; commandId: string | null; delivered: boolean; everDelivered: boolean; skills: BbSkill[]; frozen: boolean; compacts: string[]; needsReconcile: boolean };
+  private state: { block: string; commandId: string | null; commandPhase?: 'prepared' | 'dispatched' | 'accepted' | null; clientRequestId?: string | undefined; acceptanceReported?: boolean; recoveryContinued?: boolean; delivered: boolean; everDelivered: boolean; skills: BbSkill[]; frozen: boolean; compacts: string[]; needsReconcile: boolean };
   private file: string | undefined;
   constructor(file?: string) {
     this.file = file;
@@ -16,10 +16,49 @@ export class SessionKnowledge {
   get started() { return this.state.frozen; }
   get skills() { return this.state.skills; }
   get needsReconcile() { return this.state.needsReconcile; }
+  // BB retries have a new request ID and no retry-of field on this wire.
+  // A native acceptance cannot establish what an incoming hidden input means.
+  checkInput(clientRequestId: string, hidden: boolean) {
+    if (!this.state.everDelivered || !this.state.clientRequestId || this.state.acceptanceReported || this.state.recoveryContinued) return;
+    if (clientRequestId === this.state.clientRequestId) throw Error('This BB request was already accepted by ZCode; no input sent again');
+    if (hidden)
+      throw Error('ZCode accepted the first input but its acceptance was not reported to BB. This hidden input has no retry correlation; no input sent. Check the retained native history before starting a new BB thread.');
+  }
+  reported(clientRequestId: string) {
+    if (this.state.clientRequestId === clientRequestId && !this.state.acceptanceReported) { this.state.acceptanceReported = true; this.save(); }
+  }
+  continued(clientRequestId: string) {
+    if (this.state.everDelivered && this.state.clientRequestId && this.state.clientRequestId !== clientRequestId && !this.state.recoveryContinued) {
+      this.state.recoveryContinued = true; this.save();
+    }
+  }
+  get firstInput() {
+    return this.state.everDelivered ? { phase: 'accepted' as const, id: this.state.commandId } :
+      { phase: this.state.commandId ? this.state.commandPhase ?? 'dispatched' : 'unsent' as const, id: this.state.commandId };
+  }
+  dispatching(id: string) {
+    if (this.state.commandId === id && !this.state.delivered) { this.state.commandPhase = 'dispatched'; this.save(); }
+  }
+  accepted(id: string) {
+    if (this.state.commandId === id && !this.state.delivered) {
+      this.state.commandPhase = 'accepted'; this.state.delivered = true; this.state.everDelivered = true; this.save();
+    }
+  }
+  inherit(messages: unknown[], block: string, skills: BbSkill[]) {
+    if (this.state.frozen) return;
+    const retained = !block || activeNativeMessages(messages).some(message => {
+      const parts = (message as { parts?: { type?: string; text?: string; ignored?: boolean }[] }).parts;
+      return parts?.filter(part => part.type === 'text' && !part.ignored).map(part => part.text ?? '').join('').includes(block);
+    });
+    if (retained) {
+      this.state = { block, skills, commandId: null, delivered: true, everDelivered: true, frozen: true, compacts: [], needsReconcile: false };
+      this.save();
+    }
+  }
   observe(snapshot: Snapshot) {
     let changed = false;
     if (this.state.commandId && !this.state.delivered && snapshot.rows.window.some(r => r.kind === 'turnHeader' && r.sourceCommandId === this.state.commandId)) {
-      this.state.delivered = true; this.state.everDelivered = true; changed = true;
+      this.state.commandPhase = 'accepted'; this.state.delivered = true; this.state.everDelivered = true; changed = true;
     }
     for (const row of snapshot.rows.window) {
       if (row.kind !== 'timelineMarker') continue;
@@ -41,15 +80,15 @@ export class SessionKnowledge {
     this.state.needsReconcile = false; this.save();
     return retained;
   }
-  prepare(id: string, block: string, text: string, skills: BbSkill[] = []) {
+  prepare(id: string, block: string, text: string, skills: BbSkill[] = [], clientRequestId?: string) {
     if (this.state.delivered) return text;
     if (this.state.commandId) return text; // Never repeat an uncertain prefix.
     if (this.state.frozen) { block = this.state.block; skills = this.state.skills; }
-    this.state = { ...this.state, block, commandId: id, delivered: false, skills, frozen: true }; this.save();
+    this.state = { ...this.state, block, commandId: id, commandPhase: 'prepared', ...(this.state.everDelivered ? {} : { clientRequestId, acceptanceReported: false, recoveryContinued: false }), delivered: false, skills, frozen: true }; this.save();
     return block ? block + '\n\n' + text : text;
   }
   rejected(id: string) {
-    if (this.state.commandId === id && !this.state.delivered) { this.state.commandId = null; if (!this.state.everDelivered) this.state.frozen = false; this.save(); }
+    if (this.state.commandId === id && !this.state.delivered) { this.state.commandId = null; this.state.commandPhase = null; if (!this.state.everDelivered) this.state.frozen = false; this.save(); }
   }
   private save() {
     if (!this.file) return;

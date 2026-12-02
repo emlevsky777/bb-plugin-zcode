@@ -48,7 +48,7 @@ export default async function plugin(bb: BbPluginApi): Promise<void> {
     strings: { signInHint: signInHint(),
       expiredHint: 'Start Plan access has expired. Check promotions in ZCode Desktop; Coding Plan is separate.', installUrl: 'https://zcode.z.ai' },
     models: { scope: 'host' }, maintenance: { health: true, installation: true, usage: true },
-    capabilities: { supportsServiceTier: false, supportsNativeUserQuestion: false, fork: 'none',
+    capabilities: { supportsServiceTier: false, supportsNativeUserQuestion: false, fork: 'checkpoint',
       supportsManualCompaction: true, supportsThreadArchive: false, supportsThreadRename: false,
       permissionModes: ['full'], reasoningLevels: reasoningLevelValues },
     reasoningLevels: reasoningLevelValues.map(id => ({ id, label: id })),

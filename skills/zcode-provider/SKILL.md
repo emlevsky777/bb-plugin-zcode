@@ -88,9 +88,9 @@ The sibling `diagnosing-skills`, `diagnosing-commands`, `diagnosing-mcp`,
 `diagnosing-hooks` and `diagnosing-plugins` directories contain their guides.
 If Desktop is elsewhere, resolve the same paths under its actual bundle.
 
-Unreleased M5.17 candidate reports current native context use and selected
-model capacity in bb's standard estimated context indicator. Published v0.2.3
-does not include it. It is separate from Provider Usage account quota and
+Published v0.2.5 reports current native context use and selected
+model capacity in bb's standard estimated context indicator.
+It is separate from Provider Usage account quota and
 cumulative turn/session tokens. Native accounting updates it after model work,
 on model changes, compaction and cold hydration; streaming text does not imply
 a fresh token count. Unknown use/capacity stays unknown. Every successful compact
@@ -101,8 +101,8 @@ Use `bb thread context <thread-id> --json` to read bb's latest stored pair
 without a model request. Do not infer exact billing or live automatic-compaction
 coverage from the meter.
 
-Unreleased M5.16 candidate exposes BB plugin tools by default via an
-attachment-owned MCP HTTP endpoint. Published v0.2.3 does not include this.
+Published v0.2.5 exposes BB plugin tools by default via an
+attachment-owned MCP HTTP endpoint.
 Configured native MCP remains native-owned: the explicit list includes exact
 CLI user/project declarations plus BB tools, while native retains plugin and
 built-in discovery and trust. Effective disabled servers, unreadable/invalid
@@ -120,5 +120,23 @@ requests carrying `Origin`. Its name is stable across cold resume, with a
 deterministic suffix if an effective configured MCP name collides. Image transport
 does not prove model image perception; native subagent forwarding is unverified.
 
-No fork, plan mode, fast service tier or automatic Desktop installation/update.
+The accepted M5.18 implementation on development main supports selected-answer forks, builtin
+side chats and first/later sent-message edits in the same effective workspace. These features
+are not part of the v0.2.5 release tag. If native acceptance of the first edited input
+is recovered before its BB acceptance was reported, a hidden retry lacks original
+request correlation and stops for explicit reconciliation without another send.
+Inspect retained native history before starting a new BB thread. BB can prepend
+failed hidden input to a new message on an error thread and refuses edits without
+an accepted turn. This case requires explicit reconciliation; automatic repair of
+the missing BB acceptance event is not implemented. Use BB's ordinary actions.
+First edit keeps the
+canonical BB thread and creates a new native conversation; later edit retains
+the preceding checkpoint. Old native histories remain stored. Selected anchors
+must have checkpoints emitted by this candidate; do not invent anchors for
+inherited or older turns. Both branches retain access to shared Desktop files
+and memory: a conversation fork does not restore files or erase shared memory.
+Reconcile an unknown operation before another fork; preserve its known native
+identity. Cold continuation uses the retained lineage store.
+
+No plan mode, fast service tier or automatic Desktop installation/update.
 Native skill/command menus retain native names and file links.

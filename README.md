@@ -80,6 +80,20 @@ Plugin-local data can remain after removal.
 
 ## Capabilities and limits
 
+**M5.18 is accepted on development main; not included in the v0.2.5 release tag.**
+This line adds bb's selected-answer fork, builtin side chat and sent-message
+editing within the same workspace. First-message editing starts a new native
+conversation in the same bb thread; later editing retains the preceding answer.
+Old native sessions remain available in storage, and both branches can continue
+after a cold restart. Selected anchors require checkpoints recorded by this
+implementation; inherited turns and older answers without checkpoints cannot serve
+as selected fork/edit boundaries.
+
+Fork and edit preserve shared Desktop memory and workspace files. They change
+conversation history without restoring files or removing information from
+shared memory. A different effective workspace is rejected. If an operation's
+outcome is unknown, reconcile that saved operation before trying another fork.
+
 - Account model catalogue and supported reasoning levels. Missing explicitly
   selected models or efforts fail without substitution.
 - Continuation, foreground stop, context compaction, guidance during
@@ -146,6 +160,14 @@ resent. Check the thread before retrying. Service failures show reason/code;
 inspect bb's pending retry before sending again. Cold continuation and recovery
 reuse the saved native session; an unknown input outcome needs reconciliation,
 not a blind replay. Use `bb zcode-provider-report` for a shareable diagnostic summary.
+If the first edited input was accepted by ZCode before its acceptance was reported
+to BB, a hidden retry has no original-request correlation on the current BB wire.
+The provider reports this ambiguity without sending it again. Inspect the retained
+native history before starting a new BB thread.
+BB can prepend the failed hidden input to a new message on an error thread;
+that mixed input remains ambiguous. BB also refuses to edit a request that has no
+accepted turn. This case requires explicit reconciliation; automatic recovery of
+the missing BB acceptance event is not implemented.
 
 An optional **Backup Coding Plan key** belongs only in the protected plugin
 setting. Explicitly select `coding-plan-key`; there is no automatic switch from

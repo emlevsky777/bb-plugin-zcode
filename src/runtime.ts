@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { reasoningLevelSchema, providerHealthResultSchema, providerInstallationStatusSchema, providerUsageResultSchema } from '@get-bb/plugin-sdk/provider-bridge';
 import { ReadOnlyAuth, AuthError, accountProviderId, nativeAccount, authMode } from './auth.ts';
 import type { AuthMode, AccountPlan } from './auth.ts';
-import { NativeProcess, childEnvironment, MissingExecutableError } from './process.ts';
+import { NativeProcess, childEnvironment, MissingExecutableError, classifyOwnedGroup } from './process.ts';
 import { record, string } from './errors.ts';
 import { scheduleDataMaintenance } from './data-maintenance.ts';
 import { observerEnvironment } from './observer.ts';
@@ -26,6 +26,10 @@ import { fetchStartOffer, startOffer, startOfferContext, startClaimGuidance } fr
 import { readDiscovery, peekDiscovery, discoveryScope } from './discovery-cache.ts';
 import type { StartEntitlement, StartBalance } from './start-plan.ts';
 import { startModelId } from './model-selection.ts';
+import { SessionOwnership, legacySourceReleased } from './session-ownership.ts';
+import type { SessionRoute } from './session-ownership.ts';
+import { forkOwnedSession } from './conversation-fork.ts';
+import type { SessionKnowledge } from './session-knowledge.ts';
 export { nativePaths } from './applications.ts';
 // Match Desktop's installed host/CLI executable identity. The main executable
 // registers CLI/MCP children as dev.zcode.app/Foreground in LaunchServices.
@@ -145,6 +149,8 @@ export function createNativeServices(initialRoot = join(homedir(), '.local/share
   compatibility?: () => ReturnType<typeof compareCompatibility>;
 } = {}) {
   let root = resolve(initialRoot);
+  let ownership: SessionOwnership | undefined;
+  const sessionOwnership = () => ownership ??= new SessionOwnership(root);
   let maintenanceTimer: ReturnType<typeof setInterval> | undefined;
   let explicitKeyPath: string | undefined;
   let catalogueEpoch = 0, stopped = false;
@@ -294,22 +300,22 @@ export function createNativeServices(initialRoot = join(homedir(), '.local/share
     } finally { try { if (existsSync(temp)) unlinkSync(temp); } catch { /* Optional cache cleanup. */ } }
     return value;
   }
-  async function prepare(cwd: string, execution?: ReturnType<typeof executionOptions>, identity?: { threadId: string; providerThreadId?: string }, service = false, serviceMode: AuthMode = 'desktop', servicePlan: AccountPlan = 'coding-plan', serviceEntitlement?: StartEntitlement): Promise<RuntimeSetup> {
+  async function prepare(cwd: string, execution?: ReturnType<typeof executionOptions>, identity?: { threadId: string; providerThreadId?: string }, service = false, serviceMode: AuthMode = 'desktop', servicePlan: AccountPlan = 'coding-plan', serviceEntitlement?: StartEntitlement, lineage?: SessionRoute, staging?: { canonical: string; operation: string }): Promise<RuntimeSetup> {
     const operationRoot = root;
     // Identity and binding checks precede discovery, auth and writes.
     const threadId = identity?.threadId;
     if (!service && (!threadId || !threadId.trim())) throw new Error('Canonical thread identity required; attach from the original bb thread. Keep session/history files.');
-    if (!service && execution?.envVars.BB_THREAD_ID !== undefined && execution.envVars.BB_THREAD_ID !== threadId)
+    if (!service && execution?.envVars.BB_THREAD_ID !== undefined && execution.envVars.BB_THREAD_ID !== (staging?.canonical ?? threadId))
       throw new Error('Environment thread identity conflict; remove manual BB_THREAD_ID override and attach from the original bb thread.');
     try { cwd = realpathSync(cwd); } catch { throw new Error('Workspace binding path unavailable; restore original workspace directory and attach again. Keep session/history files.'); }
-    const sessionDir = service ? join(root, 'services', randomUUID()) : sessionDataDir(root, cwd, threadId!);
+    const sessionDir = service ? join(root, 'services', randomUUID()) : staging ? join(root, 'fork-staging', staging.operation) : sessionDataDir(root, cwd, threadId!);
     const bindingFile = join(sessionDir, 'bb-binding.json');
     let binding: Record<string, unknown> | null;
     try { binding = existsSync(bindingFile) ? record(JSON.parse(readFileSync(bindingFile, 'utf8'))) : null; }
     catch { throw new Error('Native binding unreadable; keep binding/session/history files and ask the provider maintainer to reconcile the original native identity before attach.'); }
     if (!service && binding && binding.threadId !== threadId) throw new Error('Canonical thread binding identity conflict; keep binding/session/history files and ask the provider maintainer to reconcile the original identity.');
     if (!service && binding && binding.cwd !== resolve(cwd)) throw new Error('Workspace binding conflict; restore original cwd');
-    if (!service && identity?.providerThreadId && (!binding || binding.nativeSessionId !== identity.providerThreadId))
+    if (!service && !lineage && identity?.providerThreadId && (!binding || binding.nativeSessionId !== identity.providerThreadId))
       throw new Error('Unknown or legacy native identity; keep binding/session/history files and ask the provider maintainer to reconcile the original native identity before attach. No migration.');
     if (!service && !identity?.providerThreadId && (binding?.nativeSessionId || binding?.creationPending))
       throw new Error('Existing native identity requires resume; no create fallback. Attach the original bb thread with its saved native ID. If creation is pending, ask the provider maintainer to reconcile it; keep binding/session/history files.');
@@ -321,7 +327,8 @@ export function createNativeServices(initialRoot = join(homedir(), '.local/share
     const generationRoot = join(root, 'generations', randomUUID()), logs = join(generationRoot, 'logs');
     const dataRoot = join(root, 'data');
     for (const dir of [root, dataRoot, sessionDir, logs]) mkdirSync(dir, { recursive: true, mode: 0o700 });
-    if (!service && !binding) writeFileSync(bindingFile, JSON.stringify({ threadId, cwd: resolve(cwd), nativeSessionId: null }), { encoding: 'utf8', mode: 0o600 });
+    const nativeStore = lineage?.store ?? (typeof binding?.store === 'string' ? binding.store : sessionDir);
+    if (!service && !staging && !binding) writeFileSync(bindingFile, JSON.stringify({ threadId, cwd: resolve(cwd), nativeSessionId: null }), { encoding: 'utf8', mode: 0o600 });
     // Desktop app-server does not implement the standalone bundled fallback.
     // Select the packaged file unless a newer Desktop file passes native startup.
     const appVersion = desktopVersion(compatibilityFiles(paths)[3]!);
@@ -334,16 +341,61 @@ export function createNativeServices(initialRoot = join(homedir(), '.local/share
       return sessionAuth.overlay(`bb-${randomUUID()}`, builtinRevision!, entitlement?.modelIds);
     };
     const observer = join(root, 'observer.json');
-    own.ZCODE_SESSION_DB_PATH = join(sessionDir, 'db.sqlite');
+    own.ZCODE_SESSION_DB_PATH = join(nativeStore, 'db.sqlite');
     Object.assign(own, observerEnvironment(root));
     const warnings: string[] = [];
-    const launchEnv: NodeJS.ProcessEnv = { ...childEnvironment(process.env, own, execution?.envVars), ...(!service ? { BB_THREAD_ID: threadId } : {}) };
+    const launchEnv: NodeJS.ProcessEnv = { ...childEnvironment(process.env, own, execution?.envVars), ...(!service ? { BB_THREAD_ID: staging?.canonical ?? threadId } : {}) };
     const active = own.ZCODE_BUILTIN_PROVIDER_CONFIG_FILE!;
     const candidate = desktopBuiltinCandidate(paths.builtin, active);
     launchEnv.ZCODE_BUILTIN_PROVIDER_CONFIG_FILE = candidate;
     let transientFallback = false;
     const launch = { executable: paths.executable, args: [paths.script, 'app-server', '--stdio', '--surface', 'desktop'], cwd,
-      onMissingFiles: dependencies.paths ? undefined : () => { resolveZCode(true); }, env: launchEnv };
+      onMissingFiles: dependencies.paths ? undefined : () => { resolveZCode(true); }, env: launchEnv,
+      ownership: undefined as import('./session-ownership.ts').OwnershipToken | undefined };
+    const createSessionId = !service && !identity?.providerThreadId ? `sess_${randomUUID()}` : undefined;
+    const nativeSessionId = identity?.providerThreadId ?? createSessionId;
+    const updateBinding = (patch: Record<string, unknown>, expected?: string) => {
+      const current = record(JSON.parse(readFileSync(bindingFile, 'utf8')));
+      if (expected && current.nativeSessionId !== expected) return;
+      const temp = bindingFile + '.' + randomUUID() + '.tmp';
+      writeFileSync(temp, JSON.stringify({ ...current, ...patch }), { encoding: 'utf8', mode: 0o600 }); renameSync(temp, bindingFile);
+    };
+    const inputAccepted = service || staging ? undefined : (id: string) => {
+      const current = record(JSON.parse(readFileSync(bindingFile, 'utf8')));
+      if (current.startPending === true && current.nativeSessionId === id) updateBinding({ startPending: false, creationPending: false }, id);
+    };
+    const resolveStartInput = service || staging ? undefined : async (child: NativeProcess, id: string, knowledge: SessionKnowledge): Promise<boolean> => {
+      const current = record(JSON.parse(readFileSync(bindingFile, 'utf8')));
+      if (current.nativeSessionId !== id) throw Error('Pending first-start binding changed; reconcile before reuse');
+      if (!current.startPending && !current.creationPending) return true;
+      const first = knowledge.firstInput;
+      if (first.phase === 'accepted') { inputAccepted!(id); return true; }
+      if (first.phase === 'unsent' || first.phase === 'prepared') {
+        if (first.id) knowledge.rejected(first.id);
+        return false;
+      }
+      const commandId = string(first.id);
+      let beforeRowId: number | undefined;
+      for (;;) {
+        const history = record(await child.request('v4/conversation/rowsRange', { sessionId: id,
+          clientMode: 'desktop-continuous', limit: 200, ...(beforeRowId === undefined ? {} : { beforeRowId }) }));
+        const rows = Array.isArray(history.rows) ? history.rows.map(record) : [];
+        if (rows.some(row => row.kind === 'turnHeader' && row.sourceCommandId === commandId)) { knowledge.accepted(commandId); inputAccepted!(id); return true; }
+        if (history.hasMore !== true) break;
+        const cursor = Math.min(...rows.map(row => Number(row.rowId)));
+        if (!Number.isSafeInteger(cursor) || beforeRowId !== undefined && cursor >= beforeRowId) throw Error('Pending first-start history lookup did not advance');
+        beforeRowId = cursor;
+      }
+      const queried = record(await child.request('v4/commands/query', { commands: [{ sessionId: id, commandId }] }));
+      const result = Array.isArray(queried.results) ? record(queried.results[0]) : {};
+      const key = record(result.key ?? {}), fact = result.result && typeof result.result === 'object' ? record(result.result) : {};
+      if (key.sessionId !== id || key.commandId !== commandId) throw Error('Pending first-start command fact identity unresolved');
+      if (fact.status === 'accepted' && record(fact.result ?? {}).type === 'inputAccepted') {
+        knowledge.accepted(commandId); inputAccepted!(id); return true;
+      }
+      if (fact.status === 'rejected') { knowledge.rejected(commandId); return false; }
+      throw Error('Pending first-start input outcome unknown; reconcile native command facts before identity reuse');
+    };
     const readRevision = async (child: NativeProcess): Promise<string> => {
       const end = Date.now() + 20_000;
       while (Date.now() < end) {
@@ -363,12 +415,23 @@ export function createNativeServices(initialRoot = join(homedir(), '.local/share
       throw new Error('Runtime builtin revision unavailable; no entitlement overlay');
     };
     sessionAuth.setNetworkEnvironment(launchEnv, appVersion ?? 'unknown');
-    return { start: dependencies.configure ? undefined : async create => {
+    const claimLaunch = () => {
+      if (nativeSessionId) {
+        const ownership = sessionOwnership();
+        if (identity?.providerThreadId && !ownership.session(nativeSessionId) && !legacySourceReleased(root, nativeSessionId))
+          throw Error('Pre-protocol session ownership is unresolved. Release its original BB runtime before first attachment; keep native history. No second runtime was opened.');
+        launch.ownership = ownership.claim(ownership.key(nativeStore, nativeSessionId));
+        try { ownership.register(nativeSessionId, ownership.session(nativeSessionId) ?? { store: nativeStore, threadId: threadId!, cwd }); }
+        catch (error) { ownership.abandon(launch.ownership); throw error; }
+      }
+      return launch;
+    };
+    return { createSessionId, start: dependencies.configure ? async create => create(claimLaunch()) : async create => {
       // Validate the actual working process, before an account overlay, session or input.
       // A failed active startup is not evidence that the active file is invalid.
       // Its bundled result is therefore never cached, even across service instances.
       const attempt = async () => {
-        const child = create(launch);
+        const child = create(claimLaunch());
         children.add(child);
         void child.closed.then(() => child.close()).then(remaining => { if (!remaining) children.delete(child); }, () => {});
         try {
@@ -407,8 +470,12 @@ export function createNativeServices(initialRoot = join(homedir(), '.local/share
       return child;
     }, validateSnapshot: dependencies.configure ? undefined : snapshot => {
       const model = record(record(record(snapshot).settings).model);
-      return mapNativeModels(model.available, model.current, sessionAuth.accountPlan());
-    }, transientFallback: () => transientFallback, warnings, auth: sessionAuth, knowledgeStore: service ? undefined : join(sessionDir, 'bb-session-knowledge.json'), backgroundTaskStore: service ? undefined : join(sessionDir, 'bb-background-tasks.json'), mentionCatalogue: service ? undefined : async side => {
+      // A fork/resume can retain another plan's current selection. Validate the
+      // explicitly resolved BB choice against this process's available list;
+      // catalogue discovery still uses the actual native default.
+      return mapNativeModels(model.available, execution?.model ? { providerId: sessionAuth.account().id, modelId: execution.model } : model.current, sessionAuth.accountPlan());
+    }, transientFallback: () => transientFallback, warnings, auth: sessionAuth, inputAccepted, resolveStartInput,
+    forkHistory: binding?.forkHistory === true || Boolean(staging), knowledgeStore: service ? undefined : typeof binding?.knowledgeFile === 'string' ? binding.knowledgeFile : join(sessionDir, 'bb-session-knowledge.json'), backgroundTaskStore: service ? undefined : typeof binding?.backgroundFile === 'string' ? binding.backgroundFile : join(sessionDir, 'bb-background-tasks.json'), mentionCatalogue: service ? undefined : async side => {
       try {
         const { stdout } = await promisify(execFile)(paths.executable,
           [paths.script, '--json', side, 'list'],
@@ -421,19 +488,27 @@ export function createNativeServices(initialRoot = join(homedir(), '.local/share
       await child.request('provider/updateAccountConfig', await overlay());
       evidence({ event: 'auth-overlay-refresh', source: sessionAuth.source(), route: sessionAuth.account().route, accountPlan: sessionAuth.accountPlan(), pid: child.child.pid }, operationRoot);
     }, markCreatePending: service ? undefined : () => {
-      writeFileSync(bindingFile, JSON.stringify({ threadId, cwd, nativeSessionId: null, creationPending: true }), { encoding: 'utf8', mode: 0o600 });
+      updateBinding({ threadId, cwd, nativeSessionId: createSessionId ?? null, creationPending: true, startPending: true });
     }, clearRejectedCreate: service ? undefined : () => {
-      writeFileSync(bindingFile, JSON.stringify({ threadId, cwd: resolve(cwd), nativeSessionId: null }), { encoding: 'utf8', mode: 0o600 });
+      updateBinding({ nativeSessionId: null, creationPending: false, startPending: false });
     }, bindSession: service ? undefined : (nativeSessionId: string) => {
-      writeFileSync(bindingFile, JSON.stringify({ threadId, cwd: resolve(cwd), nativeSessionId }), { encoding: 'utf8', mode: 0o600 });
-    }, readySession: async (child, id) => {
+      updateBinding({ threadId, cwd: resolve(cwd), nativeSessionId, creationPending: false, startPending: true });
+    }, readySession: async (child, id, knowledge) => {
       if (dependencies.configure) return; // Explicit injected offline setup.
+      const ownership = sessionOwnership(), route = ownership.session(id);
+      if (route) for (const pending of ownership.pending(id)) await forkOwnedSession(ownership, child, id, route, pending.id, pending.entity, true);
+      if (!service && !staging) {
+        const current = record(JSON.parse(readFileSync(bindingFile, 'utf8')));
+        if (current.nativeSessionId === id && current.startPending) {
+          await resolveStartInput!(child, id, knowledge);
+        }
+      }
       await waitNativeMcpReady(launchEnv.ZCODE_LOG_DIR!, child, id, value => evidence(value, operationRoot));
     }, launch, configure: async child => {
       children.add(child);
       // Stdio close alone does not establish whole-group settlement.
       void child.closed.then(() => child.close()).then(remaining => { if (!remaining) children.delete(child); }, () => {});
-      evidence({ event: 'native-startup', pid: child.child.pid, bridgePid: process.pid, service, generation: child.generation, surface: 'desktop', envNames: Object.keys(own) }, operationRoot);
+      evidence({ event: 'native-startup', pid: child.child.pid, bridgePid: process.pid, service, generation: child.generation, ownershipGeneration: launch.ownership?.generation, surface: 'desktop', envNames: Object.keys(own) }, operationRoot);
       if (dependencies.configure) { await dependencies.configure(child); return; }
       if (!Object.values(paths).every(existsSync)) { resolveZCode(true); throw new MissingExecutableError('ZCode files disappeared during startup. The installation path was refreshed; retry the turn.'); }
       if (!builtinRevision) await child.request('runtime/capabilities', {});
@@ -446,6 +521,69 @@ export function createNativeServices(initialRoot = join(homedir(), '.local/share
     } };
   }
   const services: BridgeServices = {
+    ownership: sessionOwnership,
+    pendingStart(threadId, cwd) {
+      const file = join(sessionDataDir(root, cwd, threadId), 'bb-binding.json');
+      if (!existsSync(file)) return false;
+      const binding = record(JSON.parse(readFileSync(file, 'utf8')));
+      return binding.startPending === true || binding.creationPending === true;
+    },
+    async prepareStart(cwd, execution, threadId) {
+      if (execution.envVars.BB_THREAD_ID !== undefined && execution.envVars.BB_THREAD_ID !== threadId) throw Error('Environment thread identity conflict');
+      cwd = realpathSync(cwd);
+      const sessionDir = sessionDataDir(root, cwd, threadId), file = join(sessionDir, 'bb-binding.json');
+      const existing = this.boundSession!(threadId, cwd);
+      const binding = existsSync(file) ? record(JSON.parse(readFileSync(file, 'utf8'))) : {};
+      if (existing && (binding.startPending === true || binding.creationPending === true)) {
+        const setup = await this.prepare(cwd, execution, { threadId, providerThreadId: existing });
+        return { ...setup, resumeSessionId: existing, recoverCreate: true };
+      }
+      if (existing) {
+        if (!this.releasedSession!(existing)) throw Error('Prior native runtime is not settled; no replacement');
+        const temp = file + '.' + randomUUID() + '.tmp';
+        writeFileSync(temp, JSON.stringify({ threadId, cwd, nativeSessionId: null,
+          knowledgeFile: join(sessionDir, `knowledge-${randomUUID()}.json`), backgroundFile: join(sessionDir, `background-${randomUUID()}.json`) }), { encoding: 'utf8', mode: 0o600 }); renameSync(temp, file);
+      }
+      return this.prepare(cwd, execution, { threadId });
+    },
+    boundSession(threadId, cwd) {
+      const file = join(sessionDataDir(root, cwd, threadId), 'bb-binding.json');
+      if (!existsSync(file)) return;
+      const binding = record(JSON.parse(readFileSync(file, 'utf8')));
+      if (binding.threadId !== threadId || binding.cwd !== realpathSync(cwd)) throw Error('Canonical binding conflict');
+      return typeof binding.nativeSessionId === 'string' ? binding.nativeSessionId : undefined;
+    },
+    releasedSession(id) {
+      const ownership = sessionOwnership(), route = ownership.session(id);
+      if (!route) return legacySourceReleased(root, id);
+      const owner = ownership.owner(ownership.key(route.store, id));
+      return owner?.phase === 'released' || owner?.phase === 'settled' && owner.pgid !== undefined && classifyOwnedGroup(owner.pgid) === 'absent';
+    },
+    async prepareFork(cwd, execution, identity) {
+      const ownership = sessionOwnership(), operation = record(ownership.operation(identity.operation)), route = ownership.session(identity.providerThreadId);
+      cwd = realpathSync(cwd);
+      if (operation.phase !== 'released' || operation.child !== identity.providerThreadId || !route || route.cwd !== cwd) throw Error('Fork handoff/lineage unresolved');
+      const staging = identity.threadId !== identity.canonical;
+      if (staging) {
+        const stage = record(ownership.operation(`stage:${identity.threadId}`));
+        if (stage.operation !== identity.operation || stage.canonical !== identity.canonical || stage.cleanupRequested) throw Error('Staging identity unavailable or discarded');
+      } else {
+        const sessionDir = sessionDataDir(root, cwd, identity.threadId); mkdirSync(sessionDir, { recursive: true });
+        const file = join(sessionDir, 'bb-binding.json'), temp = file + '.' + randomUUID() + '.tmp';
+        writeFileSync(temp, JSON.stringify({ threadId: identity.threadId, cwd, nativeSessionId: identity.providerThreadId, store: route.store,
+          knowledgeFile: join(sessionDir, `knowledge-${identity.providerThreadId}.json`), backgroundFile: join(sessionDir, `background-${identity.providerThreadId}.json`), forkHistory: true }), { encoding: 'utf8', mode: 0o600 });
+        renameSync(temp, file);
+      }
+      ownership.context(identity.providerThreadId, identity.canonical);
+      return prepare(cwd, execution, { threadId: identity.threadId, providerThreadId: identity.providerThreadId }, false,
+        execution.authMode, execution.accountPlan, undefined, route, staging ? { canonical: identity.canonical, operation: identity.operation } : undefined);
+    },
+    async prepareIssuer(execution, source) {
+      const route = sessionOwnership().session(source);
+      if (!route) throw Error('Verified source lineage unavailable; no cold fallback');
+      const issuerExecution = { ...execution, envVars: { ...execution.envVars, BB_THREAD_ID: route.threadId } };
+      return prepare(route.cwd, issuerExecution, { threadId: route.threadId, providerThreadId: source }, false, execution.authMode, execution.accountPlan, undefined, route);
+    },
     compatibility,
     compatibilityWarning() {
       try { return compatibility().message; }
@@ -604,5 +742,5 @@ export function createNativeServices(initialRoot = join(homedir(), '.local/share
     maintenanceTimer ??= setInterval(() => scheduleDataMaintenance(root), 24 * 60 * 60 * 1000);
     maintenanceTimer.unref();
   }, root: () => root, metadata: () => ({ reads: auth.reads, freshReadGeneration: auth.generation }),
-    async close() { clearInterval(maintenanceTimer); stopped = true; catalogueEpoch++; catalogues.clear(); await Promise.allSettled([...catalogueLoads, ...(balanceLoading ? [balanceLoading.promise] : [])]); const results = await Promise.all([...children].map(child => child.close())); if (results.some(Boolean)) throw new Error('Owned service process remains'); } };
+    async close() { clearInterval(maintenanceTimer); stopped = true; catalogueEpoch++; catalogues.clear(); await Promise.allSettled([...catalogueLoads, ...(balanceLoading ? [balanceLoading.promise] : [])]); const results = await Promise.all([...children].map(child => child.close())); if (results.some(Boolean)) throw new Error('Owned service process remains'); await ownership?.close(); } };
 }

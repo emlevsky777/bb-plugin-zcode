@@ -80,7 +80,9 @@ test('known deferred create rejection clears pending and recovers the same threa
    assert.match(failed.response.error.message,/working ZCode catalogue/);
    assert.equal(failed.output.some(m=>m.method==='thread/identity'),false);
    const bindingFile=join(api.sessionDataDir(f.root,f.home,'startup-case'),'bb-binding.json');
-   assert.deepEqual(JSON.parse(readFileSync(bindingFile,'utf8')),{threadId:'startup-case',cwd:f.home,nativeSessionId:null});
+   const rejected=JSON.parse(readFileSync(bindingFile,'utf8'));
+   assert.equal(rejected.threadId,'startup-case');assert.equal(rejected.cwd,f.home);assert.equal(rejected.nativeSessionId,null);
+   assert.ok(!rejected.creationPending&&!rejected.startPending&&!rejected.inputCommandId,'known rejection clears creation/input uncertainty');
    f.put(activeBytes);
    if(recreate){await runtime.close();runtime=f.make();}
    const recovered=await f.start(runtime);

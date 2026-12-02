@@ -4,7 +4,8 @@
 // Escaped descendants require an in-memory ancestry observation and a fresh
 // birth/command match. No persisted PID/lease survives this live owner.
 import { ownedDescendantProgram } from './owned-descendants.ts';
-export const catalogueSupervisor = ownedDescendantProgram + String.raw`
+import { supervisorOwnershipProgram } from './session-ownership-program.ts';
+export const catalogueSupervisor = ownedDescendantProgram + supervisorOwnershipProgram + String.raw`
 const { spawn, spawnSync } = require('node:child_process');
 const { Socket } = require('node:net');
 const launch = JSON.parse(Buffer.from(process.argv[1], 'base64').toString('utf8'));
@@ -75,7 +76,7 @@ function probe() {
   try {
     const rows = inventory(), escaped = descendants.escaped(rows);
     if (!escaped.live.length && !escaped.unknown && child && (child.exitCode !== null || child.signalCode !== null)) {
-      if (!others(rows)) { report('escaped-settled'); finish(); }
+      if (!others(rows)) { ownershipUpdate('settled'); report('escaped-settled'); finish(); }
       else if (forced) groupKill();
     }
   }
@@ -92,7 +93,7 @@ function finish() {
 }
 function groupKill() {
   // Preserve this live ownership anchor until escaped identities settle.
-  report('escaped-settled');
+  ownershipUpdate('settled'); report('escaped-settled');
   try { process.kill(-process.pid, 'SIGKILL'); }
   catch (e) { code = 1; report('signal-error', { code: e.code || 'UNKNOWN', stage: 'SIGKILL' }); }
 }
@@ -127,6 +128,7 @@ function watch() {
   watchTimer = setTimeout(watch, activity !== 'idle' ? 100 : 2000);
 }
 try {
+  ownershipUpdate('running');
   child = spawn(launch.executable, launch.args, { cwd: process.cwd(), env: process.env, detached: false, stdio: ['pipe', 'pipe', 'pipe'] });
   child.stdin.on('error', () => { report('stdin-error'); shutdown(); force(); });
   child.on('spawn', () => report('spawn', { pid: child.pid }));

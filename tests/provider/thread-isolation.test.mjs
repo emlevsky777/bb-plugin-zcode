@@ -42,7 +42,9 @@ test('O138 shared personal config remains untouched across resume and ordinary t
       input: [{ type: 'text', text: 'ordinary', mentions: [] }] });
     for (let i = 0; i < 800 && !out.some(m => m.params?.deltas?.some(d => d.kind === 'turn.boundary')); i++) await delay(10);
     assert.ok(out.some(m => m.params?.deltas?.some(d => d.kind === 'turn.boundary')));
-    assert.deepEqual(readFileSync(join(api.sessionDataDir(r.root(), root, 'm46'), 'bb-binding.json')), binding);
+    const after = JSON.parse(readFileSync(join(api.sessionDataDir(r.root(), root, 'm46'), 'bb-binding.json'), 'utf8'));
+    assert.deepEqual(after, { ...JSON.parse(binding), creationPending: false, startPending: false }, 'ordinary input updates admission facts and retains the complete canonical binding without a duplicate command record');
+    assert.equal(readFileSync(join(personalHome, '.zcode/cli/config.json'), 'utf8'), '{malformed');
   }); } finally { await r.close(); rmSync(root, { recursive: true }); }
 });
 async function harness(r, fn) {
@@ -135,9 +137,9 @@ test('F2 native-shaped zero-items before/after ACK and synthetic different/heade
   const timer = globalThis.setTimeout;
   // Accelerate only the production 60s unresolved/RPC clock in this isolated
   // test process; no product timeout setting or altered native response shape.
-  globalThis.setTimeout = (fn, ms, ...args) => timer(fn, ms === 60_000 ? 250 : ms, ...args);
   try { await harness(r, async (rpc, out) => {
     const s = (await rpc('thread/start', { threadId: 'ack', cwd: root, instructionMode: 'append', options })).result.providerThreadId;
+    globalThis.setTimeout = (fn, ms, ...args) => timer(fn, ms === 60_000 ? 250 : ms, ...args);
     for (const text of ['/clear', '/zero-before-ack', '/synthetic-different-message', '/synthetic-headerless']) {
       const begin = out.length;
       await rpc('turn/start', { threadId: 'ack', providerThreadId: s, clientRequestId: 'creq_2222222222', options, input: [{ type: 'text', text, mentions: [] }] }); await delay(text === '/synthetic-headerless' ? 300 : 80);

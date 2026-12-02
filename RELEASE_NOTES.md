@@ -1,3 +1,19 @@
+# Development main — conversation fork and message edit
+
+Accepted M5.18 adds selected-answer forks, builtin side chats and first/later
+message edits in the same workspace, with separate native histories and cold
+continuation. Shared Desktop files and memory are not rolled back. Selected
+boundaries require checkpoints produced by this implementation.
+
+If native acceptance survives without a BB acceptance event, ambiguous hidden
+retries stop for explicit reconciliation without resending the accepted work.
+Automatic repair of the missing BB event is not implemented. See the README
+for the recovery boundary and supported behavior.
+
+The compatibility registry contains 99 points, including BB retry correlation
+and native request provenance. This main-branch export does not create a new
+release or change the v0.2.5 tag.
+
 # ZCode Provider v0.2.5
 
 Verified compatibility with ZCode Desktop 4.1.2 and BB 0.50.1 on Apple silicon.

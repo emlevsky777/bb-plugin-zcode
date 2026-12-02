@@ -163,6 +163,10 @@ test('BB results produce one combined notice on new thread start, never on turns
     } });
     const createBridge = () => api.createZCodeBridge({
       ...runtime.services,
+      // This notice fixture replaces construction with a nonpersistent child;
+      // it supplies no ownership/replacement adapter. Full edit recovery is
+      // exercised by M518's real-services protocol fixtures.
+      ownership: undefined, prepareStart: undefined, prepareFork: undefined,
       prepare: async () => {
         if (fail) throw Error('Synthetic primary startup failure');
         return {

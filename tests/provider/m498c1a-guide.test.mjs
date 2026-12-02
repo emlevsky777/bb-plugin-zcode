@@ -15,11 +15,12 @@ const desktop3172 = current || digest === 'd9afd58d694f98a5279bf548cdc7646413c12
 function assertPinned() {
   assert.ok(desktop3172 || native17 || digest === 'b816e38656e70fb585fe2ab1ea010da89cda928dac1ccb5d83255fd18796da6e', 'Unreviewed native compaction implementation');
 }
-const extract = (start, end) => {
-  const a = source.indexOf(start), b = source.indexOf(end, a);
-  assert.ok(a >= 0 && b > a);
-  return source.slice(a, b);
+const boundedSlice = (text, start, end) => {
+  const a = text.indexOf(start), b = text.indexOf(end, a);
+  assert.ok(a >= 0 && b > a, 'native slice boundaries must exist and be ordered');
+  return text.slice(a, b);
 };
+const extract = (start, end) => boundedSlice(source, start, end);
 
 test('G4 reviewed native guide drain preserves admission order and persisted source identity after lost ACK', async () => {
   assertPinned();
@@ -104,7 +105,11 @@ test('G4 native completion persists/emits success before runtime replacement; re
   const completion = source.slice(source.indexOf(call), source.indexOf(call) + 650);
   assert.ok(completion.indexOf('replaceMessages') > completion.indexOf(call));
   const loop = current ? fn('hdi') : desktop3172 ? extract('async function iHo(', 'function bWa(') : native17 ? extract('async function Izo(', 'async function Ezo(') : extract('async function B6o(', 'async function z6o(');
-  const after = loop.slice(loop.indexOf('await this.autoCompactIfNeeded'), loop.indexOf(current ? 'await cdi.call' : desktop3172 ? 'await GVo.call' : native17 ? 'await _zo.call' : 'await R6o.call'));
+  const start = 'await this.autoCompactIfNeeded', end = current ? 'await cdi.call' : desktop3172 ? 'await GVo.call' : native17 ? 'await _zo.call' : 'await R6o.call';
+  const after = boundedSlice(loop, start, end);
+  assert.throws(() => boundedSlice(loop, start, 'absent-request-marker'), /native slice boundaries/);
+  assert.throws(() => boundedSlice(loop, 'absent-auto-compact-marker', end), /native slice boundaries/);
+  assert.throws(() => boundedSlice('end before start', 'start', 'end'), /native slice boundaries/);
   assert.ok(after.length > 0);
   assert.equal(after.includes('drainPendingInput'), false);
   assert.equal(after.includes(current ? 'SMt(' : desktop3172 ? 'm1t(' : native17 ? 'Hxt(' : 'Uwt('), false);
