@@ -35,7 +35,7 @@ test('actual installed tuple is discovered without promoting an untested install
  const compared=api.compareCompatibility(current);
  assert.equal(compared.known,Boolean(match));
  if(match)for(const [key,value]of Object.entries(current))assert.equal(match.tuple[key],value,key);
- if(current.bb==='0.50.1'&&current.desktop==='4.1.2')assert.equal(compared.message,null);
+ if(current.bb==='0.51.0'&&current.desktop==='4.2.0')assert.equal(compared.message,null);
 });
 test('unknown compatibility never masks actual startup/protocol failure or retries create',async()=>{
  const output=[];let prepares=0;
@@ -58,18 +58,18 @@ test('exact compatibility still depends on the entire recorded tuple',()=>{
  assert.equal(api.compareCompatibility(tuple,[{...table[0],level:'pending'}]).known,false);
 });
 test('update notice names only installed BB and Desktop releases newer than the tested versions',()=>{
- const current={...tuple,bb:'0.50.1',desktop:'4.1.2',installedSdk:'0.6.157',cli:'0.18.0',node:'24.22.2'};
+ const current={...tuple,bb:'0.51.0',desktop:'4.2.0',installedSdk:'0.6.216',cli:'0.18.4',node:'24.22.2'};
  for(const change of [{},{bb:'0.9.99',desktop:'3.99.0'},{bb:null,desktop:null},{bb:'invalid',desktop:'4.0.0-rc.1'},
-  {bb:'0.50.1+build.1',installedSdk:'0.6.200',cli:'0.19.0',runtimeSha256:null}]){
+  {bb:'0.51.0+build.1',installedSdk:'0.6.220',cli:'0.19.0',runtimeSha256:null}]){
   const result=api.compareCompatibility({...current,...change});
   assert.equal(result.known,false);assert.equal(result.message,null);
  }
- const bb=api.compareCompatibility({...current,bb:'0.50.10',desktop:null}).message;
- assert.equal(bb,'ZCode Provider was tested with BB 0.50.1. Your installation uses BB 0.50.10. The maintainer has not yet verified the plugin with the newer release.');
- const desktop=api.compareCompatibility({...current,desktop:'4.1.3'}).message;
- assert.match(desktop,/tested with ZCode Desktop 4\.1\.2\. Your installation uses ZCode Desktop 4\.1\.3\./);
- const both=api.compareCompatibility({...current,bb:'0.51.0',desktop:'4.1.3'}).message;
- assert.match(both,/BB 0\.50\.1 and ZCode Desktop 4\.1\.2\. Your installation uses BB 0\.51\.0 and ZCode Desktop 4\.1\.3\./);
+ const bb=api.compareCompatibility({...current,bb:'0.51.10',desktop:null}).message;
+ assert.equal(bb,'ZCode Provider was tested with BB 0.51.0. Your installation uses BB 0.51.10. The maintainer has not yet verified the plugin with the newer release.');
+ const desktop=api.compareCompatibility({...current,desktop:'4.2.1'}).message;
+ assert.match(desktop,/tested with ZCode Desktop 4\.2\.0\. Your installation uses ZCode Desktop 4\.2\.1\./);
+ const both=api.compareCompatibility({...current,bb:'0.51.10',desktop:'4.2.1'}).message;
+ assert.match(both,/BB 0\.51\.0 and ZCode Desktop 4\.2\.0\. Your installation uses BB 0\.51\.10 and ZCode Desktop 4\.2\.1\./);
 });
 test('unknown SHA allows real fake protocol; health/auth/missing executable retain truth',async()=>{
  const base=resolve(process.env.ZCODE_CONNECTION_TEST_ROOT??'.local/M4.2/offline');mkdirSync(base,{recursive:true});const root=mkdtempSync(base+'/compat-');

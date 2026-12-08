@@ -15,11 +15,11 @@ function seal(value, source = 'os', material = key) {
   return `enc:v2:${source}:${createHash('sha256').update(material).digest('hex').slice(0, 24)}:${[iv, cipher.getAuthTag(), body].map(x => x.toString('base64url')).join('.')}`;
 }
 test('installed Desktop seal output decodes with the native envelope/key fingerprint', () => {
-  const source = bundleReader('/Applications/ZCode.app')('Contents/Resources/app.asar/out/host/chunk-V4RAHBWM.js');
-  assert.equal(createHash('sha256').update(source).digest('hex'), '70046e6ab4a0db6ab082cc5074bb2a64179f7bf8575eff09e19b45795fe197df', 'Review changed native cipher before updating the fixture');
-  const nativeSeal = source.slice(source.indexOf('function ns('), source.indexOf('i(ns,"seal")'));
-  assert.ok(nativeSeal.startsWith('function ns('));
-  const payload = vm.runInNewContext(`${nativeSeal}; ns('SYNTHETIC_NATIVE_TOKEN', key)`, { Bt: n => Buffer.alloc(n, 8), es: 12, il: createCipheriv, Qi: 'aes-256-gcm', Buffer, key });
+  const source = bundleReader('/Applications/ZCode.app')('Contents/Resources/app.asar/out/host/chunk-CT5CTCKE.js');
+  assert.equal(createHash('sha256').update(source, 'latin1').digest('hex'), '4b79f329e431620afbc6e7da50e36eb62df444ba088b8c7b8269834502b14ffd', 'Review changed native cipher before updating the fixture');
+  const nativeSeal = source.slice(source.indexOf('function Ks('), source.indexOf('s(Ks,"seal")'));
+  assert.ok(nativeSeal.startsWith('function Ks('));
+  const payload = vm.runInNewContext(`${nativeSeal}; Ks('SYNTHETIC_NATIVE_TOKEN', key)`, { mr: n => Buffer.alloc(n, 8), $s: 12, Au: createCipheriv, Gs: 'aes-256-gcm', Buffer, key });
   const decode = api.credentialDecoder('/SYNTHETIC/credentials.json', Buffer.alloc(32), {}, () => key.toString('base64url'));
   const fingerprint = createHash('sha256').update(key).digest('hex').slice(0, 24);
   assert.equal(decode(`enc:v2:os:${fingerprint}:${payload}`), 'SYNTHETIC_NATIVE_TOKEN');

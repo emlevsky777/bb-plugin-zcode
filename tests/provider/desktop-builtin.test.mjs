@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,readdirSync,existsSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {api} from './helpers.mjs';
-import {nativeReference} from './native-reference.mjs';
 
 test('real Desktop app-server selects one valid catalogue for models and launch without shared-file repair',async()=>{
-  nativeReference();
+  const script='/Applications/ZCode.app/Contents/Resources/glm/zcode.cjs';
+  assert.equal(createHash('sha256').update(readFileSync(script)).digest('hex'),
+    'cef22d5b7c8fd5dcc068a6638fe1c588b07c65a1e84b75565d5b221569357c9b', 'Review the installed catalogue behavior against the new runtime');
   const bundled='/Applications/ZCode.app/Contents/Resources/config/provider/zcode-builtin.json';
   const release=JSON.parse(readFileSync(bundled,'utf8'));
   const desktopVersion=execFileSync('/usr/bin/plutil',['-extract','CFBundleShortVersionString','raw','/Applications/ZCode.app/Contents/Info.plist'],{encoding:'utf8'}).trim();
@@ -25,8 +27,8 @@ test('real Desktop app-server selects one valid catalogue for models and launch 
     const auth=new api.ReadOnlyAuth(join(home,'credentials.json'));auth.read=()=>({apiKey:'SYNTHETIC_ONLY',generation:1});
     const runtime=api.createNativeServices(join(home,'service'),{auth,personalHome:home,paths:{
       executable:'/Applications/ZCode.app/Contents/Frameworks/ZCode Helper.app/Contents/MacOS/ZCode Helper',
-      script:'/Applications/ZCode.app/Contents/Resources/glm/zcode.cjs',builtin:bundled},
-      discovery:()=>({installed:true,supported:true,sha256:'synthetic-auth-only',version:'0.18.0'})});
+      script,builtin:bundled},
+      discovery:()=>({installed:true,supported:true,sha256:'synthetic-auth-only',version:'0.18.4'})});
     try {
       const models=await runtime.services.models();assert.ok(models.models.length>0,name);
       const setup=await runtime.services.prepare(home,undefined,{threadId:'catalogue-'+name});

@@ -7,7 +7,7 @@ individual Z.ai Coding Plan: files, terminal tools, native skills and commands.
 The model picker uses your Desktop account's catalogue, including GLM-5.4
 when available. Eligible Start Plan models appear alongside Coding Plan models.
 
-Version **v0.2.5**. [Release notes](RELEASE_NOTES.md) ·
+Version **v0.2.6**. [Release notes](RELEASE_NOTES.md) ·
 [Published releases](https://github.com/emlevsky777/bb-plugin-zcode/releases)
 
 This unofficial plugin is unaffiliated with Z.ai, ZCode or bb. Use it in
@@ -80,7 +80,7 @@ Plugin-local data can remain after removal.
 
 ## Capabilities and limits
 
-**M5.18 is accepted on development main; not included in the v0.2.5 release tag.**
+**Conversation forks, side chats and message edits are included from v0.2.6.**
 This line adds bb's selected-answer fork, builtin side chat and sent-message
 editing within the same workspace. First-message editing starts a new native
 conversation in the same bb thread; later editing retains the preceding answer.
@@ -226,14 +226,11 @@ list while refreshing it in the background; reopen the picker once if needed.
 
 ## Compatibility
 
-v0.2.5 was verified on Apple silicon with **bb 0.50.1 and ZCode Desktop 4.1.2
-(CLI 0.18.3)**. The check covered Desktop sign-in, a GLM-5.4 turn with file
-and terminal tools, a call to a BB plugin tool, and continuation of the same
-session in a new process.
-
-The tested-version notice baseline includes this setup. Coding Plan quota
-collection and a successful Start balance without an active promotion were
-also observed; positive Start generation remains unverified on this version.
+The startup notice uses **bb 0.51.0 and ZCode Desktop 4.2.0 (CLI 0.18.4)**
+as its tested versions. On Apple silicon we verified Desktop sign-in, Coding
+Plan model discovery, a fresh GLM-5.4 turn with a 500,000-token context window,
+and delivery of a BB project skill alongside native skill precedence.
+The release history records the earlier checks for tools and cold continuation.
 
 Windows, Linux, Intel macOS, Team Coding Plan, off-peak plans, BigModel and
 Browser Use are unsupported. Computer Use and server-side quota accounting

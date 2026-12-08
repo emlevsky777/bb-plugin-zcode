@@ -21,9 +21,12 @@ const runtime=sourceFile('agent-runtime/src/runtime.ts');
 const manager=sourceFile('agent-runtime/src/runtime-provider-process.ts');
 
 test('M518 installed BB process key separates skill catalogues and does not carry source ownership',()=>{
-  const fn=nodeNamed(runtime,'resolveProviderProcessKey');
+  const keySource=sourceFile('agent-runtime/src/bridge-launch-process-key.ts');
   const key=new Function('path','createHash','bridgeLaunchProcessKey','skillRoots',
-    javascript(fn.getText(runtime))+';return resolveProviderProcessKey;')(path,createHash,x=>x.artifact,[]);
+    javascript([
+      nodeNamed(keySource,'providerProcessKey').getText(keySource).replace(/^export /u,''),
+      ...['assertAbsoluteSkillRoots','resolveProviderProcessKey'].map(name=>nodeNamed(runtime,name).getText(runtime)),
+    ].join('\n'))+';return resolveProviderProcessKey;')(path,createHash,x=>x.artifact,[]);
   const base={providerId:'own-zcode',bridgeLaunch:{artifact:'same-installed-build'}};
   const root={id:'project',path:'/fixture/workspace/.bb/skills',skills:[{name:'a',description:'before'}]};
   const before=key({...base,skillRoots:[root]});

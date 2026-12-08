@@ -18,9 +18,9 @@ context manually and send guidance during active work. Use native ZCode
 skills, bb append instructions and bb-only skills. Native agents follow
 `Disable provider subagents`; tool exclusions support whole native tool names.
 
-Development main also supports selected-answer forks, side chats and message
-editing in the same workspace. Native histories remain separate; shared files
-and memory are not rolled back. The v0.2.5 release tag predates these features.
+From v0.2.6, use selected-answer forks, side chats and message editing in the
+same workspace. Each fork has its own native history and continues to use the
+workspace's files and shared memory.
 
 Configured MCP servers come from Desktop; complete their first OAuth sign-in
 there. Memory follows the Desktop preference, with `ZCode memory fallback`

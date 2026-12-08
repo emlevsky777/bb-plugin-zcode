@@ -88,7 +88,7 @@ The sibling `diagnosing-skills`, `diagnosing-commands`, `diagnosing-mcp`,
 `diagnosing-hooks` and `diagnosing-plugins` directories contain their guides.
 If Desktop is elsewhere, resolve the same paths under its actual bundle.
 
-Published v0.2.5 reports current native context use and selected
+Since v0.2.5 the provider reports current native context use and selected
 model capacity in bb's standard estimated context indicator.
 It is separate from Provider Usage account quota and
 cumulative turn/session tokens. Native accounting updates it after model work,
@@ -101,7 +101,7 @@ Use `bb thread context <thread-id> --json` to read bb's latest stored pair
 without a model request. Do not infer exact billing or live automatic-compaction
 coverage from the meter.
 
-Published v0.2.5 exposes BB plugin tools by default via an
+Since v0.2.5 the provider exposes BB plugin tools by default via an
 attachment-owned MCP HTTP endpoint.
 Configured native MCP remains native-owned: the explicit list includes exact
 CLI user/project declarations plus BB tools, while native retains plugin and
@@ -120,9 +120,8 @@ requests carrying `Origin`. Its name is stable across cold resume, with a
 deterministic suffix if an effective configured MCP name collides. Image transport
 does not prove model image perception; native subagent forwarding is unverified.
 
-The accepted M5.18 implementation on development main supports selected-answer forks, builtin
-side chats and first/later sent-message edits in the same effective workspace. These features
-are not part of the v0.2.5 release tag. If native acceptance of the first edited input
+From v0.2.6 the provider supports selected-answer forks, builtin side chats and
+first/later sent-message edits in the same effective workspace. If native acceptance of the first edited input
 is recovered before its BB acceptance was reported, a hidden retry lacks original
 request correlation and stops for explicit reconciliation without another send.
 Inspect retained native history before starting a new BB thread. BB can prepend

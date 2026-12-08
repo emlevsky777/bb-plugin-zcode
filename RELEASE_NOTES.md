@@ -1,4 +1,12 @@
-# Development main — conversation fork and message edit
+# ZCode Provider v0.2.6
+
+The startup notice now uses BB 0.51.0 and ZCode Desktop 4.2.0 as its tested
+versions. Verification on Apple silicon covered Desktop sign-in, Coding Plan
+model discovery, a fresh GLM-5.4 turn with a 500,000-token context window,
+BB project skill delivery and native skill precedence. The exact Level 1
+compatibility records are unchanged.
+
+## Conversation fork and message edit
 
 Accepted M5.18 adds selected-answer forks, builtin side chats and first/later
 message edits in the same workspace, with separate native histories and cold
@@ -11,8 +19,8 @@ Automatic repair of the missing BB event is not implemented. See the README
 for the recovery boundary and supported behavior.
 
 The compatibility registry contains 99 points, including BB retry correlation
-and native request provenance. This main-branch export does not create a new
-release or change the v0.2.5 tag.
+and native request provenance. Its locators follow the new BB host skill scan
+and the relocated ZCode Desktop settings, cipher and OAuth code.
 
 # ZCode Provider v0.2.5
 

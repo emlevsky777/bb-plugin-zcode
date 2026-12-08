@@ -407,7 +407,7 @@ test('M518 installed BB host and adapter drive prepare/commit and first edit thr
       turns.push(args); await b.result('turn/start', { threadId: args.threadId, providerThreadId: identities.get(args.threadId), clientRequestId: args.clientRequestId,
         options: f.context(args.threadId), input: args.input });
     } }, providerProcesses: { requireProviderProcess: () => proc }, skillRoots: [], assertProviderSupportsExecutionOptions() {}, suppressedThreadEventIds: new Set(),
-    resolveRuntimeThreadEnvironment: args => ({ envVars: { BB_THREAD_ID: args.threadId } }), toProviderExecutionContext: args => ({ ...args.execOpts, envVars: args.envVars, instructions: args.instructions ?? args.execOpts.instructions }), requireProviderRequestPlan: ({ plan }) => plan, threadIdentityResultSchema: {}, threadCreationRequestTimeoutMs: 1000,
+    resolveRuntimeThreadEnvironment: args => ({ envVars: { BB_THREAD_ID: args.threadId } }), toProviderExecutionContext: args => ({ additionalWorkspaceWriteRoots: [], ...args.execOpts, envVars: args.envVars, instructions: args.instructions ?? args.execOpts.instructions }), requireProviderRequestPlan: ({ plan }) => plan, threadIdentityResultSchema: {}, threadCreationRequestTimeoutMs: 1000,
     recordProviderThreadIdentity: (_, thread, native) => identities.set(thread, native), schedulePreparedThreadRewindCleanup() {}, PREPARED_THREAD_REWIND_TTL_MS: 300000,
     setThreadRuntimeConfig() {}, updateSessionRestoreCapability() {}, emitResolvedProviderEnvironment() {}, markHostedProviderSessionIdle() {},
     forgetThreadRuntimeStateForProviderState: (_, thread) => { identities.delete(thread); proc.identity.threadIds.delete(thread); }, releaseIdleProviderProcess: async () => {},

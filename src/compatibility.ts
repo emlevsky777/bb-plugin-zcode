@@ -85,11 +85,11 @@ export function desktopVersion(file: string): string | null {
     { encoding: 'utf8', timeout: 2000, stdio: ['ignore', 'pipe', 'ignore'] }).trim()); }
   catch { return null; }
 }
-// The v0.2.4 deployment and compatibility report verified these app releases.
+// The fresh Coding turn and selected-skill check verified these app releases.
 // Advance after a representative live check, independently of exact Level 1 records.
 const testedAppVersions = [
-  { field: 'bb', name: 'BB', tested: '0.50.1' },
-  { field: 'desktop', name: 'ZCode Desktop', tested: '4.1.2' },
+  { field: 'bb', name: 'BB', tested: '0.51.0' },
+  { field: 'desktop', name: 'ZCode Desktop', tested: '4.2.0' },
 ] as const;
 
 function appUpdateMessage(tuple: CompatibilityTuple): string | null {

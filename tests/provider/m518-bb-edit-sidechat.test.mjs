@@ -60,14 +60,25 @@ test('M518 BB cold idle side-chat defers the exact seed, retries only before acc
 test('M518 actual builtin side chat: idle agent seed, specific tip retry and hourly empty-fork sweep with controlled time', async () => {
   const text = readFileSync(base + 'server/dist/builtin-plugins/side-chat/dist/server.js', 'utf8');
   const source = ts.createSourceFile('side-chat.js', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
-  const code = ['y', '_', 'f', 'E', 'A'].map(name => 'const ' + named(source, name) + ';').join('\n') + ['v', 'w', 'T', 'k', 'S'].map(name => named(source, name)).join('\n') + ';return S;';
-  const plugin = new Function('u', 'R', 'c', code)(fn => fn, value => value, z);
+  const sdkImport = source.statements.find(node => ts.isImportDeclaration(node) && node.moduleSpecifier.text === '@get-bb/plugin-sdk');
+  const zodImport = source.statements.find(node => ts.isImportDeclaration(node) && node.moduleSpecifier.text === 'zod');
+  const exported = source.statements.find(ts.isExportDeclaration);
+  const pluginName = exported.exportClause.elements.find(node => node.name.text === 'default').propertyName.text;
+  const importName = (node, name) => node.importClause.namedBindings.elements.find(item => (item.propertyName ?? item.name).text === name).name.text;
+  const objectDefine = source.statements.find(node => node.getText(source).includes('=Object.defineProperty'));
+  const code = text.slice(objectDefine.getStart(source), exported.getStart(source))
+    .replace(sdkImport.getText(source), '').replace(zodImport.getText(source), '');
+  class BbHttpError extends Error {
+    constructor(code) { super(code); this.code = code; }
+  }
+  const plugin = new Function(importName(sdkImport, 'defineRpcContract'), importName(sdkImport, 'experimental_BbHttpError'),
+    importName(zodImport, 'z'), code + ';return ' + pluginName + ';')(value => value, BbHttpError, z);
   const db = new DatabaseSync(':memory:'), kv = new Map(), forks = [], archives = [], handlers = {}, scheduled = [], clock = { now: 1000000000 };
   const threads = [
     { id: 'old-empty', createdAt: clock.now - 86400001 }, { id: 'cold-idle', createdAt: clock.now },
     { id: 'with-user', createdAt: clock.now - 86400001 }, { id: 'queued', createdAt: clock.now - 86400001 },
   ].map(thread => ({ ...thread, originKind: 'fork', originPluginId: 'side-chat', visibility: 'hidden', archivedAt: null }));
-  let failure = { code: 'fork_source_session_unavailable' };
+  let failure = new BbHttpError('fork_source_session_unavailable');
   await plugin({ pluginId: 'side-chat', storage: { database: () => db, migrate: (_, scripts) => scripts.forEach(sql => db.exec(sql)), kv: { list: async prefix => [...kv.keys()].filter(key => key.startsWith(prefix)), delete: async key => kv.delete(key), set: async (key, value) => kv.set(key, value) } },
     events: { on() {} }, rpc: { register: (_, value) => Object.assign(handlers, value) }, background: { schedule: (name, cron, callback) => scheduled.push({ name, cron, callback }) }, log: { warn() {}, info() {} },
     sdk: { threads: {
@@ -79,7 +90,7 @@ test('M518 actual builtin side chat: idle agent seed, specific tip retry and hou
   const created = await handlers.createSideChat({ sourceThreadId: 'source', sourceSeqEnd: 8, anchorText: ' exact anchor ' });
   assert.equal(created.threadId, 'side-created'); assert.equal(forks.length, 2); assert.equal(forks[0].sourceSeqEnd, 8); assert.equal('sourceSeqEnd' in forks[1], false);
   assert.equal(forks[1].visibility, 'hidden'); assert.equal(forks[1].lifecycleOwnerThreadId, 'source'); assert.equal(forks[1].agentContextSeed[0].visibility, 'agent-only'); assert.ok(forks[1].agentContextSeed[0].text.endsWith('exact anchor'));
-  failure = { code: 'unknown_native_commit' }; await assert.rejects(handlers.createSideChat({ sourceThreadId: 'source', sourceSeqEnd: 8, anchorText: '' })); assert.equal(forks.length, 3, 'unknown commit never triggers the builtin tip retry');
+  failure = new BbHttpError('unknown_native_commit'); await assert.rejects(handlers.createSideChat({ sourceThreadId: 'source', sourceSeqEnd: 8, anchorText: '' })); assert.equal(forks.length, 3, 'unknown commit never triggers the builtin tip retry');
   assert.equal(scheduled.length, 1); assert.equal(scheduled[0].cron, '13 * * * *');
   const now = Date.now; Date.now = () => clock.now;
   try {
