@@ -698,7 +698,8 @@
             "Contents/Resources/app.asar/out/host/chunk-K6B2OAAG.js",
             "Contents/Resources/app.asar/out/host/chunk-UXO4Y6UR.js",
             "Contents/Resources/app.asar/out/host/chunk-V4RAHBWM.js",
-            "Contents/Resources/app.asar/out/host/chunk-CT5CTCKE.js"
+            "Contents/Resources/app.asar/out/host/chunk-CT5CTCKE.js",
+            "Contents/Resources/app.asar/out/host/chunk-V5Y4MGRO.js"
           ]
         }
       ],
@@ -3447,7 +3448,8 @@
           "file": "Contents/Resources/app.asar/out/host/chunk-UXO4Y6UR.js",
           "alternativeFiles": [
             "Contents/Resources/app.asar/out/host/chunk-V4RAHBWM.js",
-            "Contents/Resources/app.asar/out/host/chunk-CT5CTCKE.js"
+            "Contents/Resources/app.asar/out/host/chunk-CT5CTCKE.js",
+            "Contents/Resources/app.asar/out/host/chunk-V5Y4MGRO.js"
           ],
           "text": "ZCode Credential Encryption",
           "strength": "strong",
@@ -3712,7 +3714,8 @@
             "Contents/Resources/app.asar/out/host/chunk-D5C6W4UB.js",
             "Contents/Resources/app.asar/out/host/chunk-GGRJLJH3.js",
             "Contents/Resources/app.asar/out/host/chunk-LKZBOKT2.js",
-            "Contents/Resources/app.asar/out/host/chunk-LKOZGWCO.js"
+            "Contents/Resources/app.asar/out/host/chunk-LKOZGWCO.js",
+            "Contents/Resources/app.asar/out/host/chunk-YNR7T4V4.js"
           ]
         },
         {
@@ -3805,12 +3808,18 @@
         },
         {
           "file": "Contents/Resources/app.asar/out/host/chunk-D5C6W4UB.js",
+          "alternativeFiles": [
+            "Contents/Resources/app.asar/out/host/chunk-YNR7T4V4.js"
+          ],
           "text": "parseMarketingTouchResponse",
           "strength": "weak",
           "reason": "6 November 2026: code/data validation and first valid delivery per resource position; relocate version-specific chunk on update."
         },
         {
           "file": "Contents/Resources/app.asar/out/renderer/assets/styles-Dv5E6Odo.js",
+          "alternativeFiles": [
+            "Contents/Resources/app.asar/out/renderer/assets/styles-7PG7NJkP.js"
+          ],
           "text": "claim_zcode_plan",
           "strength": "weak",
           "reason": "6 November 2026: selected banner/popup action; success_popup is post-action content, not a current offer. Claim still performs verification and can fail."
@@ -3902,14 +3911,15 @@
         },
         {
           "file": "Contents/Resources/app.asar/out/host/chunk-D5C6W4UB.js",
-          "text": "buildZCodeSourceHeadersFromContext",
-          "strength": "strong",
-          "reason": "Desktop reference source-header builder on 3.17.2, SHA256 6205738231b9316569fcfea71c399517f22246c1c95508a638b5b47d32eb6c53. 23 November 2026: current 4.0.0/0.50.1 carrier and source chain inspected in component case; locator alone is not behavioral proof.",
           "alternativeFiles": [
             "Contents/Resources/app.asar/out/host/chunk-GGRJLJH3.js",
             "Contents/Resources/app.asar/out/host/chunk-LKZBOKT2.js",
-            "Contents/Resources/app.asar/out/host/chunk-LKOZGWCO.js"
-          ]
+            "Contents/Resources/app.asar/out/host/chunk-LKOZGWCO.js",
+            "Contents/Resources/app.asar/out/host/chunk-YNR7T4V4.js"
+          ],
+          "text": "buildZCodeSourceHeadersFromContext",
+          "strength": "strong",
+          "reason": "Desktop reference source-header builder on 3.17.2, SHA256 6205738231b9316569fcfea71c399517f22246c1c95508a638b5b47d32eb6c53. 23 November 2026: current 4.0.0/0.50.1 carrier and source chain inspected in component case; locator alone is not behavioral proof."
         }
       ],
       "code": [
@@ -3989,6 +3999,9 @@
         },
         {
           "file": "Contents/Resources/app.asar/out/renderer/assets/styles-Dv5E6Odo.js",
+          "alternativeFiles": [
+            "Contents/Resources/app.asar/out/renderer/assets/styles-7PG7NJkP.js"
+          ],
           "text": "periodStart",
           "strength": "weak",
           "reason": "6 November 2026 M5.15: reviewed Ydt filters lower-inclusive periodStart and upper-exclusive periodEnd/nextResetTime, consumed by Qdt with server time plus elapsed time. Generic anchor requires semantic review."

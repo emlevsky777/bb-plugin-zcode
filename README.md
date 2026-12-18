@@ -7,7 +7,7 @@ individual Z.ai Coding Plan: files, terminal tools, native skills and commands.
 The model picker uses your Desktop account's catalogue, including GLM-5.4
 when available. Eligible Start Plan models appear alongside Coding Plan models.
 
-Version **v0.2.6**. [Release notes](RELEASE_NOTES.md) ·
+Version **v0.2.7**. [Release notes](RELEASE_NOTES.md) ·
 [Published releases](https://github.com/emlevsky777/bb-plugin-zcode/releases)
 
 This unofficial plugin is unaffiliated with Z.ai, ZCode or bb. Use it in
@@ -226,11 +226,11 @@ list while refreshing it in the background; reopen the picker once if needed.
 
 ## Compatibility
 
-The startup notice uses **bb 0.51.0 and ZCode Desktop 4.2.0 (CLI 0.18.4)**
+The startup notice uses **bb 0.52.0 and ZCode Desktop 4.2.1 (CLI 0.18.4)**
 as its tested versions. On Apple silicon we verified Desktop sign-in, Coding
-Plan model discovery, a fresh GLM-5.4 turn with a 500,000-token context window,
-and delivery of a BB project skill alongside native skill precedence.
-The release history records the earlier checks for tools and cold continuation.
+Plan model discovery, a fresh GLM-5.4 turn with a BB project skill and
+continuation of the same session after releasing its runtime.
+See the release history for earlier tool and skill precedence checks.
 
 Windows, Linux, Intel macOS, Team Coding Plan, off-peak plans, BigModel and
 Browser Use are unsupported. Computer Use and server-side quota accounting

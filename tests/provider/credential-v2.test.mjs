@@ -15,14 +15,33 @@ function seal(value, source = 'os', material = key) {
   return `enc:v2:${source}:${createHash('sha256').update(material).digest('hex').slice(0, 24)}:${[iv, cipher.getAuthTag(), body].map(x => x.toString('base64url')).join('.')}`;
 }
 test('installed Desktop seal output decodes with the native envelope/key fingerprint', () => {
-  const source = bundleReader('/Applications/ZCode.app')('Contents/Resources/app.asar/out/host/chunk-CT5CTCKE.js');
-  assert.equal(createHash('sha256').update(source, 'latin1').digest('hex'), '4b79f329e431620afbc6e7da50e36eb62df444ba088b8c7b8269834502b14ffd', 'Review changed native cipher before updating the fixture');
-  const nativeSeal = source.slice(source.indexOf('function Ks('), source.indexOf('s(Ks,"seal")'));
-  assert.ok(nativeSeal.startsWith('function Ks('));
-  const payload = vm.runInNewContext(`${nativeSeal}; Ks('SYNTHETIC_NATIVE_TOKEN', key)`, { mr: n => Buffer.alloc(n, 8), $s: 12, Au: createCipheriv, Gs: 'aes-256-gcm', Buffer, key });
-  const decode = api.credentialDecoder('/SYNTHETIC/credentials.json', Buffer.alloc(32), {}, () => key.toString('base64url'));
-  const fingerprint = createHash('sha256').update(key).digest('hex').slice(0, 24);
-  assert.equal(decode(`enc:v2:os:${fingerprint}:${payload}`), 'SYNTHETIC_NATIVE_TOKEN');
+  const read = bundleReader('/Applications/ZCode.app');
+  const references = [
+    { chunk: 'V5Y4MGRO', hash: '2d31611ab4df080f7be49f20d48e9fad467eb56089bf69fef36292a6790060ca', seal: 'Xs', random: 'fr', cipher: 'Cu', algorithm: 'Bs' },
+    { chunk: 'CT5CTCKE', hash: '4b79f329e431620afbc6e7da50e36eb62df444ba088b8c7b8269834502b14ffd', seal: 'Ks', random: 'mr', cipher: 'Au', algorithm: 'Gs' },
+  ];
+  for (const reference of references) {
+    let source;
+    try {
+      source = read(`Contents/Resources/app.asar/out/host/chunk-${reference.chunk}.js`);
+    } catch (error) {
+      if (!String(error.message).includes('Missing/unsupported ASAR entry')) throw error;
+      continue;
+    }
+    assert.equal(createHash('sha256').update(source, 'latin1').digest('hex'), reference.hash, 'Review changed native cipher before updating the fixture');
+    const start = `function ${reference.seal}(`;
+    const nativeSeal = source.slice(source.indexOf(start), source.indexOf(`s(${reference.seal},"seal")`));
+    assert.ok(nativeSeal.startsWith(start));
+    const payload = vm.runInNewContext(`${nativeSeal}; ${reference.seal}('SYNTHETIC_NATIVE_TOKEN', key)`, {
+      [reference.random]: n => Buffer.alloc(n, 8), $s: 12, [reference.cipher]: createCipheriv,
+      [reference.algorithm]: 'aes-256-gcm', Buffer, key,
+    });
+    const decode = api.credentialDecoder('/SYNTHETIC/credentials.json', Buffer.alloc(32), {}, () => key.toString('base64url'));
+    const fingerprint = createHash('sha256').update(key).digest('hex').slice(0, 24);
+    assert.equal(decode(`enc:v2:os:${fingerprint}:${payload}`), 'SYNTHETIC_NATIVE_TOKEN');
+    return;
+  }
+  assert.fail('Review the installed native cipher carrier before updating the fixture');
 });
 test('Desktop v2 OS envelope reads one key per snapshot, does not initialize or change credentials', () => {
   const root = mkdtempSync(join(tmpdir(), 'credential-v2-')), file = join(root, 'credentials.json');

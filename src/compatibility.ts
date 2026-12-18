@@ -88,8 +88,8 @@ export function desktopVersion(file: string): string | null {
 // The fresh Coding turn and selected-skill check verified these app releases.
 // Advance after a representative live check, independently of exact Level 1 records.
 const testedAppVersions = [
-  { field: 'bb', name: 'BB', tested: '0.51.0' },
-  { field: 'desktop', name: 'ZCode Desktop', tested: '4.2.0' },
+  { field: 'bb', name: 'BB', tested: '0.52.0' },
+  { field: 'desktop', name: 'ZCode Desktop', tested: '4.2.1' },
 ] as const;
 
 function appUpdateMessage(tuple: CompatibilityTuple): string | null {

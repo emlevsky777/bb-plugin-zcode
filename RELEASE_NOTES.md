@@ -1,3 +1,13 @@
+# ZCode Provider v0.2.7
+
+Restores thread startup and continuation on BB 0.52.0 by accepting its
+additional directory metadata under the existing Full permission mode.
+
+The startup notice now uses BB 0.52.0 and ZCode Desktop 4.2.1 as its tested
+versions. Verification on Apple silicon covered Desktop sign-in, Coding Plan
+model discovery, a fresh GLM-5.4 turn with a BB project skill and cold
+continuation of the same session. Exact Level 1 records are unchanged.
+
 # ZCode Provider v0.2.6
 
 The startup notice now uses BB 0.51.0 and ZCode Desktop 4.2.0 as its tested

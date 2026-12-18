@@ -8,8 +8,12 @@ import {api} from './helpers.mjs';
 
 test('real Desktop app-server selects one valid catalogue for models and launch without shared-file repair',async()=>{
   const script='/Applications/ZCode.app/Contents/Resources/glm/zcode.cjs';
-  assert.equal(createHash('sha256').update(readFileSync(script)).digest('hex'),
-    'cef22d5b7c8fd5dcc068a6638fe1c588b07c65a1e84b75565d5b221569357c9b', 'Review the installed catalogue behavior against the new runtime');
+  const reviewedRuntimes = [
+    'cef22d5b7c8fd5dcc068a6638fe1c588b07c65a1e84b75565d5b221569357c9b', // Desktop 4.2.0
+    '9241ffb15cec3daeea518936fe6ce9d64fb9963b51b9c6c9f006a3773eeb0f31', // Desktop 4.2.1
+  ];
+  assert.ok(reviewedRuntimes.includes(createHash('sha256').update(readFileSync(script)).digest('hex')),
+    'Review the installed catalogue behavior against the new runtime');
   const bundled='/Applications/ZCode.app/Contents/Resources/config/provider/zcode-builtin.json';
   const release=JSON.parse(readFileSync(bundled,'utf8'));
   const desktopVersion=execFileSync('/usr/bin/plutil',['-extract','CFBundleShortVersionString','raw','/Applications/ZCode.app/Contents/Info.plist'],{encoding:'utf8'}).trim();

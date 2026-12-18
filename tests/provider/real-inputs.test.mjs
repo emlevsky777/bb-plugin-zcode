@@ -18,6 +18,11 @@ test('ADR022 explicit field dispositions, empty containers and poisoned inherita
   assert.doesNotThrow(() => api.executionOptions({ permissionMode: 'full', permissionScope: 'full', approvalReviewer: null, permissionEscalation: null }));
   assert.doesNotThrow(() => api.executionOptions({ ...options, providerOptions: { additionalWorkspaceWriteRoots: ['/fixture/root'] } }));
   for (const roots of ['bad', ['relative'], [3]]) assert.throws(() => api.executionOptions({ ...options, providerOptions: { additionalWorkspaceWriteRoots: roots } }));
+  for (const additionalDirectories of [[], ['/fixture/root']])
+    assert.deepEqual(api.executionOptions({ ...options, providerOptions: { additionalDirectories } }),
+      api.executionOptions({ ...options, providerOptions: {} }));
+  for (const additionalDirectories of ['bad', ['relative'], [3], ['/fixture/\0']])
+    assert.throws(() => api.executionOptions({ ...options, providerOptions: { additionalDirectories } }), /Invalid additionalDirectories/);
   assert.equal(x.envVars.BB_THREAD_ID, 'fixture-thread');
   assert.equal(x.instructions, options.instructions);
   assert.doesNotThrow(() => api.executionOptions({ ...options, instructions: '', envVars: {}, providerOptions: {} }, 'replace', []));
@@ -46,7 +51,13 @@ test('genuine codex/claude start resume turn forms work; no dynamic warning; rep
   }
   try {
     for (const provider of ['codex', 'claude-code']) {
-      const find = method => structuredClone(fixtures.find(f => f.provenance.provider === provider && f.request.method === method).request.params);
+      const find = method => {
+        const params = structuredClone(fixtures.find(f => f.provenance.provider === provider && f.request.method === method).request.params);
+        if (provider === 'codex') params.options.providerOptions = {
+          ...params.options.providerOptions, additionalDirectories: method === 'thread/resume' ? [cwd] : [],
+        };
+        return params;
+      };
       const start = find('thread/start'); start.cwd = cwd; start.threadId = provider;
       start.options.envVars.BB_THREAD_ID = provider;
       const identity = await rpc('thread/start', start);

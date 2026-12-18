@@ -384,9 +384,9 @@ test('M518 installed BB host and adapter drive prepare/commit and first edit thr
   function node(file, name) { let found; function visit(n) { if (n.name?.getText(file) === name) found = n; ts.forEachChild(n, visit); } visit(file); assert.ok(found, name); return found.getText(file); }
   const js = code => ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const adapterSource = source('agent-runtime/src/bridge-protocol-adapter.ts'), runtimeSource = source('agent-runtime/src/runtime.ts');
-  const adapter = new Function('BRIDGE_REQUEST_METHODS', 'options', 'effectiveFork', 'deltaAssembler',
+  const adapter = new Function('BRIDGE_REQUEST_METHODS', 'options', 'effectiveFork', 'deltaAssembler', 'handshake',
     js(node(adapterSource, 'toBridgeWireOptions') + '\n' + node(adapterSource, 'sessionConstructionParams') + '\nconst target={' + node(adapterSource, 'buildCommandPlan') + '};') + ';return target;')
-    (BRIDGE_REQUEST_METHODS, { id: 'own-zcode' }, () => 'checkpoint', {});
+    (BRIDGE_REQUEST_METHODS, { id: 'own-zcode' }, () => 'checkpoint', {}, { mcpServers: { http: false } });
   adapter.capabilities = { supportsFork: true };
   const identities = new Map(), stagedThreadRewinds = new Map(), wires = [], turns = [], proc = { adapter, identity: { threadIds: new Set() }, child: {} };
   let loseStart = false, historyReplaced = false, failCommit = true;
@@ -407,12 +407,15 @@ test('M518 installed BB host and adapter drive prepare/commit and first edit thr
       turns.push(args); await b.result('turn/start', { threadId: args.threadId, providerThreadId: identities.get(args.threadId), clientRequestId: args.clientRequestId,
         options: f.context(args.threadId), input: args.input });
     } }, providerProcesses: { requireProviderProcess: () => proc }, skillRoots: [], assertProviderSupportsExecutionOptions() {}, suppressedThreadEventIds: new Set(),
-    resolveRuntimeThreadEnvironment: args => ({ envVars: { BB_THREAD_ID: args.threadId } }), toProviderExecutionContext: args => ({ additionalWorkspaceWriteRoots: [], ...args.execOpts, envVars: args.envVars, instructions: args.instructions ?? args.execOpts.instructions }), requireProviderRequestPlan: ({ plan }) => plan, threadIdentityResultSchema: {}, threadCreationRequestTimeoutMs: 1000,
+    resolveRuntimeThreadEnvironment: args => ({ envVars: { BB_THREAD_ID: args.threadId } }), toProviderExecutionContext: args => ({ additionalDirectories: args.additionalDirectories ?? [], additionalWorkspaceWriteRoots: [], ...args.execOpts, envVars: args.envVars, instructions: args.instructions ?? args.execOpts.instructions }), requireProviderRequestPlan: ({ plan }) => plan, threadIdentityResultSchema: {}, threadCreationRequestTimeoutMs: 1000,
     recordProviderThreadIdentity: (_, thread, native) => identities.set(thread, native), schedulePreparedThreadRewindCleanup() {}, PREPARED_THREAD_REWIND_TTL_MS: 300000,
     setThreadRuntimeConfig() {}, updateSessionRestoreCapability() {}, emitResolvedProviderEnvironment() {}, markHostedProviderSessionIdle() {},
     forgetThreadRuntimeStateForProviderState: (_, thread) => { identities.delete(thread); proc.identity.threadIds.delete(thread); }, releaseIdleProviderProcess: async () => {},
   };
-  const target = new Function(...Object.keys(ports), js(['releaseThreadOnBridgeBestEffort', 'abandonFailedSessionConstruction', 'sendStagedThreadDiscard'].map(name => node(runtimeSource, name)).join('\n') +
+  const runtimeFunctions = ['releaseThreadOnBridgeBestEffort', 'abandonFailedSessionConstruction', 'sendStagedThreadDiscard'];
+  if (runtimeSource.text.includes('function resolveSessionMcpServers('))
+    runtimeFunctions.push('resolveSessionMcpServers', 'emitDroppedMcpServers');
+  const target = new Function(...Object.keys(ports), js(runtimeFunctions.map(name => node(runtimeSource, name)).join('\n') +
     '\nconst target={' + node(runtimeSource, 'prepareThreadRewind') + ',' + node(runtimeSource, 'startThread') + '};') + ';return target;')(...Object.values(ports));
   try {
     const canonical = 'canonical', original = (await a.result('thread/start', f.start(canonical))).providerThreadId;
@@ -436,6 +439,8 @@ test('M518 installed BB host and adapter drive prepare/commit and first edit thr
     await until(() => !b.runtime.services.pendingStart(canonical, f.cwd));
     const next = await target.startThread({ ...base, input: [{ type: 'text', text: 'NEXT_FIRST', mentions: [] }], clientRequestId: 'creq_4444444444' }); assert.notEqual(next.providerThreadId, recovered.providerThreadId);
     for (const wire of wires.filter(wire => wire.method === 'thread/start')) {
+      if (adapterSource.text.includes('additionalDirectories: [...additionalDirectories]'))
+        assert.deepEqual(wire.params.options.providerOptions.additionalDirectories, []);
       assert.equal('clientRequestId' in wire.params, false); assert.equal('operationId' in wire.params, false); assert.equal('input' in wire.params, false);
     }
     const fallback = wires.find(wire => wire.method === 'thread/stop' && wire.params.providerThreadId === canonical);
